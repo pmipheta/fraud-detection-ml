@@ -13,9 +13,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .config import MODEL_VERSION, MODELS, REPORTS, REVIEW_COST
+from .config import MODEL_VERSION, MODELS, REPORTS, REVIEW_COST, ROOT
 from .data import feature_frame
-from .schemas import BatchRequest, BatchResponse, ScoreResponse, Transaction
+from .monitoring import MonitoringStore
+from .schemas import BatchRequest, BatchResponse, FeedbackRequest, FeedbackResponse, ScoreResponse, Transaction
 
 
 class ModelUnavailable(RuntimeError):
@@ -86,8 +87,9 @@ class FraudScorer:
                 "window": len(scores)}
 
 
-def create_app(scorer: FraudScorer | None = None) -> FastAPI:
+def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | None = None) -> FastAPI:
     active_scorer = scorer
+    active_monitor = monitor if monitor is not None else MonitoringStore(":memory:")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -113,9 +115,14 @@ def create_app(scorer: FraudScorer | None = None) -> FastAPI:
     async def demo():
         return FileResponse(static_dir / "index.html")
 
+    @app.get("/monitoring", include_in_schema=False)
+    async def monitoring_page():
+        return FileResponse(static_dir / "monitoring.html")
+
     @app.get("/")
     async def root():
-        return {"name": "fraud-detection-ml", "docs": "/docs", "demo": "/demo", "health": "/health", "model_info": "/model-info", "score": "/score"}
+        return {"name": "fraud-detection-ml", "docs": "/docs", "demo": "/demo", "health": "/health", "model_info": "/model-info",
+                "score": "/score", "feedback": "/feedback", "monitoring": "/monitoring/summary"}
 
     @app.get("/health")
     async def health():
@@ -132,7 +139,10 @@ def create_app(scorer: FraudScorer | None = None) -> FastAPI:
     async def score(transaction: Transaction):
         if active_scorer is None:
             raise HTTPException(503, "Model not loaded")
-        return active_scorer.score([transaction.model_dump()])[0]
+        record = transaction.model_dump()
+        result = active_scorer.score([record])[0]
+        result["prediction_id"] = active_monitor.log_prediction(record, result)
+        return result
 
     @app.post("/batch-score", response_model=BatchResponse)
     async def batch_score(payload: BatchRequest):
@@ -140,17 +150,33 @@ def create_app(scorer: FraudScorer | None = None) -> FastAPI:
             raise HTTPException(503, "Model not loaded")
         records = [item.model_dump() for item in payload.transactions]
         predictions = active_scorer.score(records)
+        for record, prediction in zip(records, predictions, strict=True):
+            prediction["prediction_id"] = active_monitor.log_prediction(record, prediction)
         flagged = sum(p["decision"] == "review" for p in predictions)
         return {"predictions": predictions, "count": len(predictions), "flagged": flagged,
                 "flagged_rate": round(flagged / len(predictions), 5), "model_version": active_scorer.model_version}
+
+    @app.post("/feedback", response_model=FeedbackResponse)
+    async def feedback(payload: FeedbackRequest):
+        try:
+            return active_monitor.record_label(payload.prediction_id, payload.label, payload.source)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
 
     @app.get("/monitoring/summary")
     async def monitoring():
         if active_scorer is None:
             raise HTTPException(503, "Model not loaded")
-        return active_scorer.monitoring()
+        return active_monitor.summary()
+
+    @app.get("/monitoring/recent")
+    async def monitoring_recent(limit: int = 20):
+        if active_scorer is None:
+            raise HTTPException(503, "Model not loaded")
+        return {"predictions": active_monitor.recent(limit)}
 
     return app
 
 
-app = create_app()
+default_db = os.getenv("FRAUD_MONITOR_DB") or str(ROOT / "data" / "monitoring.sqlite3")
+app = create_app(monitor=MonitoringStore(default_db))

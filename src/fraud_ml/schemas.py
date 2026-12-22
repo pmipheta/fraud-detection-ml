@@ -28,6 +28,21 @@ class ScoreResponse(BaseModel):
     model_version: str
     threshold: float
     review_cost_usd: float
+    prediction_id: int | None = None
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    prediction_id: int = Field(ge=1)
+    label: int = Field(ge=0, le=1)
+    source: str = Field(default="analyst", min_length=1, max_length=40)
+
+
+class FeedbackResponse(BaseModel):
+    prediction_id: int
+    label: int
+    source: str
+    label_at: str
 
 
 class BatchResponse(BaseModel):

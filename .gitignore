@@ -13,3 +13,5 @@ models/*.txt
 
 .coverage
 catboost_info/
+
+data/monitoring.sqlite3*

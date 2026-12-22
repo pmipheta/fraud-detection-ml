@@ -172,6 +172,52 @@ The validation-bootstrap threshold interval is wide: **0.1715–0.5669**, showin
 
 ![Rolling-origin fold heatmap](reports/charts/rolling_backtest_heatmap.png)
 
+## Decision policy stress test
+
+See [DECISION_POLICY.md](reports/DECISION_POLICY.md) and [reports/decision_policy.json](reports/decision_policy.json).
+
+- Cost sensitivity: at a $1 review cost the validation-optimal threshold is 0.1470; for $2–$50 it stays at **0.1715**. Review cost mostly changes the cost level, not the threshold.
+- Review capacity (alerts per 10,000): at **10 alerts** → recall 73.1%, precision 95.0%; at **25 alerts** → recall 78.8%, precision 43.2%; at **100 alerts** → recall 84.6%, precision 11.5%.
+- Bootstrap-mean threshold **0.2269** gave test cost **$2,602.40**, precision **84.8%**, recall **75%** vs point threshold $2,607.40 / 83.0% / 75%.
+- The conservative bootstrap-upper-95 threshold 0.5669 gave cost $3,101.92, precision 97.2%, recall 67.3%.
+- Validation-bootstrap threshold 95% interval is **0.1715–0.5669**; threshold selection is unstable with only 56 validation frauds.
+
+![Decision cost sensitivity](reports/charts/decision_cost_sensitivity.png)
+
+![Review capacity tradeoff](reports/charts/decision_review_capacity.png)
+
+## No-hour feature ablation & rolling calibration
+
+See [DRIFT_ABLATION.md](reports/DRIFT_ABLATION.md) and [reports/drift_ablation.json](reports/drift_ablation.json).
+
+| Variant | Features | Test PR-AUC | Threshold | Test cost | Rolling mean PR-AUC | Rolling mean cost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 33 | 0.7794 | 0.1715 | $2,607.40 | 0.7969 ± 0.0609 | $3,511.25 ± $2,456.44 |
+| No hour | 30 | 0.7832 | 0.1238 | $2,627.40 | 0.7969 ± 0.0646 | $3,135.03 ± $2,148.00 |
+
+Removing hour, hour_sin and hour_cos removes the largest PSI drifts (8 → 5 high-PSI features), but does **not** improve rolling PR-AUC stability and slightly worsens calibration. We keep the full model and report the ablation honestly.
+
+Per-fold Platt calibration reduces mean ECE from **0.00178 → 0.00060** (full model) but fold thresholds remain unstable (0.0064–0.6724). Recalibrate and re-select thresholds per window; do not treat 0.1715 as a universal threshold.
+
+![Full vs no-hour ablation](reports/charts/ablation_full_vs_nohour.png)
+
+![Rolling calibration](reports/charts/rolling_calibration_ablation.png)
+
+## Persistent monitoring & delayed labels
+
+- SQLite store defaults to data/monitoring.sqlite3; override with FRAUD_MONITOR_DB.
+- Every /score and /batch-score response includes a prediction_id.
+- POST /feedback attaches a delayed label (label: 0 or 1, source).
+- GET /monitoring/summary recomputes request count, flagged rate, score p95, labeled count, observed fraud rate, labeled precision/recall, calibration gap and Brier score.
+- GET /monitoring/recent?limit=20 returns recent predictions and labels.
+- Open **http://127.0.0.1:8020/monitoring** for the persistent reviewer dashboard.
+
+~~~powershell
+curl.exe -X POST http://127.0.0.1:8020/feedback ^
+  -H "Content-Type: application/json" ^
+  -d "{\"prediction_id\": 1, \"label\": 1, \"source\": \"chargeback\"}"
+~~~
+
 ## Scoring API
 
 Start locally:
@@ -191,7 +237,10 @@ Open **http://127.0.0.1:8020/docs** for Swagger UI.
 | GET | /model-info | version, threshold, features, test metrics, top global features |
 | POST | /score | score one transaction |
 | POST | /batch-score | score 1–1000 transactions |
-| GET | /monitoring/summary | request count, flagged rate, score distribution window |
+| POST | /feedback | attach delayed label to a prediction |
+| GET | /monitoring/summary | persistent requests, flagged rate, labeled precision/recall, calibration gap |
+| GET | /monitoring/recent?limit=20 | recent predictions and delayed labels |
+| GET | /monitoring | reviewer dashboard UI |
 
 ### Example
 
@@ -210,7 +259,8 @@ Response shape:
   "risk_level": "high",
   "model_version": "fraud_risk_v2",
   "threshold": 0.1715113635336917,
-  "review_cost_usd": 5.0
+  "review_cost_usd": 5.0,
+  "prediction_id": 1
 }
 ~~~
 
@@ -255,8 +305,12 @@ src/fraud_ml/
   metrics.py      PR-AUC, cost, calibration, threshold
   calibrate.py    Platt / isotonic comparison
   drift.py        PSI drift report
+  decision.py     alert-capacity thresholds + policy evaluation
+  reliability.py  stratified bootstrap + paired model comparison
+  monitoring.py   SQLite prediction log + delayed labels + summaries
+  model_zoo.py    11-model factory
   schemas.py      strict request/response contracts
-  service.py      FastAPI scoring service + model bundle loader
+  service.py      FastAPI scoring service + model bundle loader + feedback routes
 scripts/
   download_data.py
   train.py        train 3 models, calibrate, choose threshold, test once
@@ -274,6 +328,12 @@ python scripts/download_data.py
 python -m pip install -e ".[dev]"
 python scripts/train.py
 python scripts/evaluate_plots.py
+python scripts/compare_models.py
+python scripts/reliability.py
+python scripts/rolling_backtest.py
+python scripts/reliability_report.py
+python scripts/decision_policy.py
+python scripts/drift_ablation.py
 python -m pytest --cov=fraud_ml --cov-report=term-missing -q
 uvicorn fraud_ml.service:app --host 127.0.0.1 --port 8020
 ~~~
@@ -282,13 +342,17 @@ uvicorn fraud_ml.service:app --host 127.0.0.1 --port 8020
 
 Open http://127.0.0.1:8020/demo for the Fraud Lens playground: edit a transaction JSON, load high-risk or legit examples, score it, and see the calibrated probability, cost-based decision, risk level and model metrics.
 
+Open http://127.0.0.1:8020/monitoring for the persistent monitoring dashboard and delayed-label feedback.
+
+![Persistent monitoring dashboard](reports/screenshots/monitoring.png)
+
 ## Tests
 
-- **1,215 pytest test cases passing**
-- **92% line coverage** of src/fraud_ml
-- 30 scenario / integration tests plus 1,185 parameterized property cases
+- **1,228 pytest test cases passing**
+- **96% line coverage** of src/fraud_ml
+- 43 scenario / integration tests plus 1,185 parameterized property cases
 - property cases cover every raw feature across numeric perturbations, all schema feature boundaries, 450 randomized cost-threshold / FPR-budget / calibration invariants
-- scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets and live API behavior
+- scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets, live API behavior, bootstrap CIs, rolling calibration, decision policy and persistent monitoring/feedback
 
 ## Model card
 

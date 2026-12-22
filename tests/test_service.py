@@ -60,7 +60,8 @@ def test_root_docs_and_example_score_is_deterministic():
         assert root["score"] == "/score" and root["health"] == "/health"
         first = client.post("/score", json=transaction(V14=-7.5, Amount=900.0)).json()
         second = client.post("/score", json=transaction(V14=-7.5, Amount=900.0)).json()
-        assert first == second
+        assert first["prediction_id"] != second["prediction_id"]
+        assert {k: v for k, v in first.items() if k != "prediction_id"} == {k: v for k, v in second.items() if k != "prediction_id"}
 
 
 def test_batch_limit_and_empty_batch_are_rejected():
