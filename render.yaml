@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: fraud-detection-ml
+    name: fraud-lens-api
     runtime: docker
     plan: free
     healthCheckPath: /health
