@@ -12,7 +12,9 @@ if str(ROOT / "src") not in sys.path:
 
 import joblib
 import numpy as np
+from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -49,6 +51,12 @@ def main() -> int:
                                            scale_pos_weight=float((y_train == 0).sum() / max(1, (y_train == 1).sum())),
                                            min_child_weight=1, reg_lambda=1.0, tree_method="hist", eval_metric="aucpr",
                                            random_state=42, n_jobs=-1),
+        "hist_gradient_boosting": HistGradientBoostingClassifier(max_iter=400, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=40,
+                                                                 l2_regularization=1.0, class_weight="balanced", random_state=42),
+        "random_forest_balanced": RandomForestClassifier(n_estimators=200, max_depth=16, min_samples_leaf=2, class_weight="balanced_subsample",
+                                                          n_jobs=-1, random_state=42),
+        "catboost_balanced": CatBoostClassifier(iterations=500, depth=6, learning_rate=0.05, auto_class_weights="Balanced",
+                                                 verbose=False, random_seed=42, thread_count=-1),
     }
     val_metrics = {}
     fitted = {}
@@ -96,7 +104,7 @@ def main() -> int:
                     "features": FEATURES, "split": "chronological 70/15/15, no shuffle"},
         "splits": {"train": {"rows": len(train), "frauds": int(y_train.sum())}, "val": {"rows": len(val), "frauds": int(y_val.sum())},
                    "test": {"rows": len(test), "frauds": int(y_test.sum())}},
-        "validation_models": val_metrics, "test_models": model_comparison_test, "best_model": best_name,
+        "validation_models": val_metrics, "test_models": model_comparison_test, "model_version": MODEL_VERSION, "best_model": best_name,
         "calibration": {"chosen": chosen_name, "validation_brier": calibrators["validation_brier"], "isotonic_unique": calibrators.get("isotonic_unique"), "validation_raw": raw_val_cal, "validation_calibrated": cal_val,
                         "test_raw": test_cal_raw, "test_calibrated": test_cal},
         "decision": {"review_cost_usd": REVIEW_COST, "cost_based_threshold": threshold, "validation_cost": val_cost,
@@ -107,7 +115,7 @@ def main() -> int:
     }
     MODELS.mkdir(exist_ok=True); REPORTS.mkdir(exist_ok=True)
     artifact_path = MODELS / f"{MODEL_VERSION}.joblib"
-    joblib.dump({"model": best_model, "calibrator": calibrator, "calibration_name": chosen_name, "threshold": threshold,
+    joblib.dump({"model": best_model, "model_name": best_name, "calibrator": calibrator, "calibration_name": chosen_name, "threshold": threshold,
                  "features": FEATURES, "model_version": MODEL_VERSION, "review_cost": REVIEW_COST,
                  "training_summary": {"model": best_name, "threshold": threshold, "review_cost": REVIEW_COST}}, artifact_path)
     (REPORTS / "training_metrics.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

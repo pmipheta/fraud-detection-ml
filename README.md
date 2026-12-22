@@ -2,6 +2,8 @@
 
 **Cost-aware, calibrated credit-card fraud scoring — trained on a real public dataset and served behind a versioned FastAPI API.**
 
+![Fraud Lens product demo](reports/screenshots/fraud_lens.png)
+
 ![Model comparison](reports/charts/model_comparison.png)
 
 ## Why this project exists
@@ -33,27 +35,30 @@ All scaling, calibration and threshold decisions use train/validation only. The 
 
 ## Results
 
-### Model selection (validation)
+### Model selection (validation, six-model bake-off)
 
 | Model | Validation PR-AUC | Validation ROC-AUC |
 | --- | ---: | ---: |
 | Logistic Regression · balanced | 0.8431 | 0.9820 |
-| **LightGBM · balanced** | **0.8678** | **0.9839** |
+| HistGradientBoosting · balanced | 0.8374 | 0.9700 |
+| LightGBM · balanced | 0.8678 | 0.9839 |
+| CatBoost · balanced | 0.8679 | 0.9803 |
 | XGBoost · weighted | 0.8461 | 0.9931 |
+| **RandomForest · balanced** | **0.8744** | **0.9687** |
 
-LightGBM is selected by validation PR-AUC. XGBoost has a slightly higher test PR-AUC (0.7627 vs 0.7614), but it was not chosen using the test set.
+RandomForest is selected strictly by validation PR-AUC. On test it also has the highest PR-AUC of the six (0.7794). XGBoost has the highest test ROC-AUC (0.9776), but ROC-AUC is misleading under extreme imbalance and it was not selected using test data.
 
 ### Final test performance at the cost threshold
 
-- Model: LightGBM + Platt calibration
-- Cost threshold: **0.04928**
-- PR-AUC: **0.7614**
-- ROC-AUC: **0.9776**
-- Precision: **53.4%**
+- Model: RandomForest (200 trees, depth 16) + Platt calibration
+- Cost threshold: **0.14750**
+- PR-AUC: **0.7794**
+- ROC-AUC: **0.9523**
+- Precision: **81.25%**
 - Recall: **75.0%**
-- F1: **0.624**
-- FPR: **0.080%**
-- TP 39 · FP 34 · FN 13 · TN 42,636
+- F1: **0.780**
+- FPR: **0.021%**
+- TP 39 · FP 9 · FN 13 · TN 42,661
 
 ![Precision recall and confusion matrix](reports/charts/precision_recall_confusion.png)
 
@@ -66,34 +71,34 @@ At the validation-selected threshold on test:
 | Policy | Test cost |
 | --- | ---: |
 | Approve everything | $6,168.88 |
-| **Model + cost threshold** | **$2,737.40** |
+| **Model + cost threshold** | **$2,612.40** |
 | Flag every transaction | $213,610.00 |
 
-**55.6% lower fraud loss than approving everything**, while flagging only **73 of 42,722 transactions (0.17%)**.
+**57.65% lower fraud loss than approving everything**, while flagging only **48 of 42,722 transactions (0.112%)**.
 
 ![Cost threshold curve](reports/charts/cost_threshold.png)
 
 ### Calibration
 
-Platt scaling is fitted on validation only. It preserves ranking, unlike isotonic regression on this tiny-positive validation set (isotonic produced only 20 distinct test probabilities and collapsed PR-AUC).
+Platt scaling is fitted on validation only. It preserves ranking; isotonic regression was compared but rejected because the rare positive count produces too few distinct probability values.
 
 | Test metric | Raw LightGBM | Platt calibrated |
 | --- | ---: | ---: |
-| Brier score | 0.000489 | **0.000424** |
-| Log loss | 0.003411 | **0.002829** |
-| ECE (10 bins) | 0.000441 | **0.000211** |
+| Brier score | 0.000400 | **0.000378** |
+| Log loss | 0.003878 | **0.003162** |
+| ECE (10 bins) | 0.001149 | **0.000213** |
 
 ![Calibration curve](reports/charts/calibration_curve.png)
 
 ### What drives predictions? SHAP
 
-Top mean absolute SHAP features: **V8, V14, V4, V22, hour_sin, hour, V12, V26, Amount, V5**.
+Top mean absolute SHAP features for the RandomForest winner: **V12, V14, V4, V11, V10, V17, V16, V3, V7, V1**.
 
 ![SHAP top features](reports/charts/shap_top_features.png)
 
 ### Drift warning
 
-A PSI comparison between train and chronological test shows **8 high-drift features** — including hour, hour_sin and hour_cos (PSI > 6) and several PCA features. That is expected with a time split over only two days and is a warning: **monitor drift and re-calibrate/re-train frequently in production**. The validation-selected 1% FPR threshold did not hold on test: it produced 1.27% FPR, so a fixed validation threshold is not a guarantee under temporal shift.
+A PSI comparison between train and chronological test shows **8 high-drift features** — including hour, hour_sin and hour_cos (PSI > 6) and several PCA features. That is expected with a time split over only two days and is a warning: **monitor drift and re-calibrate/re-train frequently in production**. The validation-selected 1% FPR threshold did hold on test at 0.916% FPR with 84.6% recall, but this is not a guarantee under future temporal shift.
 
 ![Drift chart](reports/charts/drift_top_features.png)
 
@@ -130,19 +135,19 @@ Response shape:
 
 ~~~json
 {
-  "fraud_probability": 0.998757,
+  "fraud_probability": 0.962928,
   "decision": "review",
   "risk_level": "high",
-  "model_version": "fraud_lgbm_v1",
-  "threshold": 0.04927689741451209,
+  "model_version": "fraud_risk_v2",
+  "threshold": 0.1474954128440367,
   "review_cost_usd": 5.0
 }
 ~~~
 
 Decision rules:
 
-- fraud_probability < 0.04928 → approve (low risk)
-- 0.04928 ≤ probability < 0.5 → review (moderate risk)
+- fraud_probability < 0.1475 → approve (low risk)
+- 0.1475 ≤ probability < 0.5 → review (moderate risk)
 - probability ≥ 0.5 → review (high risk)
 
 ## Serving latency
@@ -151,10 +156,10 @@ Measured locally on the same machine, 100 sequential single-row calls and one 1,
 
 | Metric | Value |
 | --- | ---: |
-| Single request p50 | 4.08 ms |
-| Single request p95 | 6.35 ms |
-| Batch 1,000 total | 122.8 ms |
-| Batch per row | 0.123 ms |
+| Single request p50 | 32.76 ms |
+| Single request p95 | 49.89 ms |
+| Batch 1,000 total | 48.0 ms |
+| Batch per row | 0.048 ms |
 
 ## Architecture
 
@@ -163,9 +168,9 @@ flowchart LR
     U[User / upstream service] --> API[FastAPI scoring API :8020]
     API --> V[Pydantic schema validation]
     V --> F[Feature builder: log Amount, hour sin/cos, V1–V28]
-    F --> M[LightGBM classifier]
+    F --> M[RandomForest classifier]
     M --> P[Platt calibration]
-    P --> T{Cost threshold 0.049}
+    P --> T{Cost threshold 0.1475}
     T -->|below| A[approve]
     T -->|above| R[review]
     API --> MON[monitoring summary]
@@ -187,7 +192,7 @@ scripts/
   train.py        train 3 models, calibrate, choose threshold, test once
   evaluate_plots.py  charts + SHAP + PSI
 tests/            split leakage, metrics, calibration, API contracts
-models/fraud_lgbm_v1.joblib   versioned model bundle
+models/fraud_risk_v2.joblib   versioned model bundle
 reports/          metrics, charts, SHAP, drift, latency
 examples/         example transaction JSON
 ~~~
@@ -199,9 +204,19 @@ python scripts/download_data.py
 python -m pip install -e ".[dev]"
 python scripts/train.py
 python scripts/evaluate_plots.py
-python -m pytest -q
+python -m pytest --cov=fraud_ml --cov-report=term-missing -q
 uvicorn fraud_ml.service:app --host 127.0.0.1 --port 8020
 ~~~
+
+## Product demo
+
+Open http://127.0.0.1:8020/demo for the Fraud Lens playground: edit a transaction JSON, load high-risk or legit examples, score it, and see the calibrated probability, cost-based decision, risk level and model metrics.
+
+## Tests
+
+- **23 tests passing**
+- **94% line coverage** of src/fraud_ml
+- tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets and live API behavior
 
 ## Model card
 

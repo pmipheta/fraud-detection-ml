@@ -10,3 +10,6 @@ models/*.txt
 
 *.egg-info/
 
+
+.coverage
+catboost_info/

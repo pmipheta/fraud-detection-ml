@@ -48,7 +48,10 @@ def main() -> int:
     model = bundle["model"]
 
     fig, ax = plt.subplots(figsize=(9.4, 5.2)); fig.patch.set_facecolor("#fffdf8"); style(ax)
-    names = list(report["validation_models"]); labels = ["Logistic (balanced)", "LightGBM (balanced)", "XGBoost (weighted)"]
+    names = list(report["validation_models"])
+    label_map = {"logistic_balanced": "Logistic", "lightgbm_balanced": "LightGBM", "xgboost_weighted": "XGBoost",
+                 "hist_gradient_boosting": "HistGB", "random_forest_balanced": "RandomForest", "catboost_balanced": "CatBoost"}
+    labels = [label_map.get(n, n) for n in names]
     v = [report["validation_models"][n]["pr_auc"] for n in names]; t = [report["test_models"][n]["pr_auc"] for n in names]
     x = np.arange(len(names)); w = 0.36
     ax.bar(x - w / 2, v, w, label="validation PR-AUC", color=BLUE, zorder=3)
@@ -63,7 +66,8 @@ def main() -> int:
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.8)); fig.patch.set_facecolor("#fffdf8")
     ax = axes[0]; style(ax)
     precision, recall, _ = precision_recall_curve(y_test, p_test)
-    ax.plot(recall, precision, color=BLUE, linewidth=2.2, label=f"LightGBM · PR-AUC {report['test']['ranking']['pr_auc']:.3f}")
+    best_label = label_map.get(report.get("best_model", "lightgbm_balanced"), report.get("best_model", "best model"))
+    ax.plot(recall, precision, color=BLUE, linewidth=2.2, label=f"{best_label} · PR-AUC {report['test']['ranking']['pr_auc']:.3f}")
     at = report["test"]["at_cost_threshold"]
     ax.scatter([at["recall"]], [at["precision"]], color=ORANGE, s=65, zorder=5)
     ax.annotate(f"cost threshold {threshold:.3f}\nprecision {at['precision']:.2f}, recall {at['recall']:.2f}", xy=(at["recall"], at["precision"]), xytext=(0.43, 0.7), arrowprops={"arrowstyle": "->", "color": ORANGE}, fontsize=8.5)
@@ -80,7 +84,7 @@ def main() -> int:
     fig.tight_layout(); fig.savefig(CHARTS / "precision_recall_confusion.png", dpi=180); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7.4, 5.4)); fig.patch.set_facecolor("#fffdf8"); style(ax)
-    for label, probs, color in [("raw LightGBM", raw_test, BLUE), ("Platt calibrated", p_test, ORANGE)]:
+    for label, probs, color in [(f"raw {best_label}", raw_test, BLUE), ("Platt calibrated", p_test, ORANGE)]:
         cal = calibration_metrics(y_test, probs)
         bins = [b for b in cal["bins"] if b["n"] >= 5]
         ax.plot([b["confidence"] for b in bins], [b["accuracy"] for b in bins], marker="o", linewidth=2, color=color,

@@ -1,13 +1,13 @@
-# Model Card — fraud_lgbm_v1
+# Model Card — fraud_risk_v2
 
 ## Overview
 
-- **Model type:** LightGBM binary classifier + Platt probability calibration
-- **Version:** fraud_lgbm_v1
+- **Model type:** RandomForest binary classifier (200 trees, depth 16) + Platt probability calibration
+- **Version:** fraud_risk_v2
 - **Task:** score a credit-card transaction as fraud probability
-- **Threshold:** 0.04927689741451209 (chosen on validation cost)
-- **Training framework:** scikit-learn, LightGBM 4.7.0, XGBoost 3.4.1, SHAP 0.54.1
-- **Artifact:** models/fraud_lgbm_v1.joblib (base model + calibrator + threshold + feature list)
+- **Threshold:** 0.1474954128440367 (chosen on validation cost)
+- **Training framework:** scikit-learn, LightGBM 4.7.0, XGBoost 3.4.1, CatBoost, SHAP 0.54.1
+- **Artifact:** models/fraud_risk_v2.joblib (base model + calibrator + threshold + feature list)
 
 ## Intended use
 
@@ -48,7 +48,7 @@ No target-derived features. All feature transforms are deterministic and shared 
 
 1. FastAPI / Pydantic validation
 2. deterministic feature builder
-3. LightGBM classifier (400 trees, learning rate 0.05, 31 leaves, balanced class weight)
+3. RandomForest classifier (200 trees, max depth 16, balanced_subsample class weight)
 4. Platt calibration fitted on validation predictions
 5. cost-aware threshold → approve or review
 6. in-memory monitoring summary
@@ -57,23 +57,26 @@ No target-derived features. All feature transforms are deterministic and shared 
 
 | Model | Validation PR-AUC | Validation ROC-AUC | Fit seconds |
 | --- | ---: | ---: | ---: |
-| Logistic Regression balanced | 0.8431 | 0.9820 | 0.63 |
-| **LightGBM balanced** | **0.8678** | **0.9839** | 4.19 |
-| XGBoost weighted | 0.8461 | 0.9931 | 2.92 |
+| Logistic Regression balanced | 0.8431 | 0.9820 | 0.64 |
+| HistGradientBoosting balanced | 0.8374 | 0.9700 | 17.03 |
+| LightGBM balanced | 0.8678 | 0.9839 | 3.13 |
+| CatBoost balanced | 0.8679 | 0.9803 | 8.43 |
+| XGBoost weighted | 0.8461 | 0.9931 | 3.44 |
+| **RandomForest balanced** | **0.8744** | **0.9687** | 18.12 |
 
 Selection was based only on validation PR-AUC. Test metrics were evaluated once after selection, calibration and threshold choice were frozen.
 
 ## Test metrics at the selected threshold
 
-- PR-AUC: 0.7614
-- ROC-AUC: 0.9776
-- Precision: 0.53425
+- PR-AUC: 0.77938
+- ROC-AUC: 0.95228
+- Precision: 0.8125
 - Recall: 0.75
-- F1: 0.624
-- FPR: 0.0008
-- TP 39, FP 34, FN 13, TN 42,636
+- F1: 0.78
+- FPR: 0.00021
+- TP 39, FP 9, FN 13, TN 42,661
 
-The test PR-AUC is lower than validation PR-AUC (0.8678), which is consistent with temporal distribution shift. XGBoost had a nearly identical test PR-AUC (0.76266) but a lower validation PR-AUC; it was not selected using test data.
+The test PR-AUC is lower than validation PR-AUC (0.8744), consistent with temporal distribution shift. RandomForest had the highest test PR-AUC too (0.77938). XGBoost had the highest test ROC-AUC (0.97757) but lower PR-AUC and was not selected using test data.
 
 ## Cost assumption and threshold
 
@@ -84,20 +87,20 @@ The test PR-AUC is lower than validation PR-AUC (0.8678), which is consistent wi
 | Policy | Test cost |
 | --- | ---: |
 | Approve everything | $6,168.88 |
-| **Model + cost threshold** | **$2,737.40** |
+| **Model + cost threshold** | **$2,612.40** |
 | Flag everything | $213,610.00 |
 
 The threshold is not a universal fraud policy; it depends on the review-cost assumption. Recalculate it for a real operating environment.
 
 ## Calibration
 
-- Raw LightGBM test Brier: 0.000489; Platt: **0.000424**
-- Raw test ECE: 0.000441; Platt: **0.000211**
-- Platt scaling chosen for final model because it preserved ranking; isotonic on only 56 validation positives produced 20 distinct probabilities and reduced test PR-AUC to ~0.711.
+- Raw RandomForest test Brier: 0.000400; Platt: **0.000378**
+- Raw test ECE: 0.001149; Platt: **0.000213**
+- Platt scaling chosen for final model because it preserved ranking; isotonic was compared but rejected because rare positives produce too few distinct probabilities.
 
 ## Explainability
 
-Top global SHAP features on 1,000 deterministic test rows: V8, V14, V4, V22, hour_sin, hour, V12, V26, Amount, V5. See reports/shap_top_features.json and reports/charts/shap_top_features.png.
+Top global SHAP features on 1,000 deterministic test rows: V12, V14, V4, V11, V10, V17, V16, V3, V7, V1. See reports/shap_top_features.json and reports/charts/shap_top_features.png.
 
 SHAP explanations are associative, not causal. They must not be used as proof that a feature caused fraud.
 
@@ -109,7 +112,7 @@ Train-vs-test PSI shows 8 high-drift features (threshold 0.25), including hour, 
 - rolling retraining
 - monitoring score distribution and flagged rate
 - reviewing precision at the alert budget
-- a validation-selected 1% FPR threshold did not hold on test (1.27% FPR)
+- the validation-selected 1% FPR threshold held on test at 0.916% FPR with 84.6% recall in this run, but that is not a guarantee under future shift
 
 ## Limitations
 

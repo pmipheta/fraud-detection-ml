@@ -1,0 +1,12 @@
+---------------------------------------------------------
+src\fraud_ml\__init__.py        1      0   100%
+src\fraud_ml\calibrate.py      26      6    77%   31-38
+src\fraud_ml\config.py         12      0   100%
+src\fraud_ml\data.py           38      2    95%   21, 37
+src\fraud_ml\drift.py          25      2    92%   14, 17
+src\fraud_ml\metrics.py        56      1    98%   60
+src\fraud_ml\schemas.py        27      0   100%
+src\fraud_ml\service.py       112      7    94%   55, 57, 67, 128, 134, 140, 150
+---------------------------------------------------------
+TOTAL                         297     18    94%
+23 passed, 7246 warnings in 4.96s

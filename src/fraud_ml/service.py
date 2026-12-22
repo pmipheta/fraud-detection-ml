@@ -10,6 +10,8 @@ from typing import Any
 import joblib
 import numpy as np
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .config import MODEL_VERSION, MODELS, REPORTS, REVIEW_COST
 from .data import feature_frame
@@ -28,6 +30,7 @@ class FraudScorer:
             raise ModelUnavailable(f"model artifact not found: {self.model_path}. Run python scripts/train.py")
         bundle = joblib.load(self.model_path)
         self.model = bundle["model"]
+        self.model_name = str(bundle.get("model_name", "lightgbm_balanced"))
         self.calibrator = bundle["calibrator"]
         self.threshold = float(bundle["threshold"])
         self.features = list(bundle["features"])
@@ -66,7 +69,7 @@ class FraudScorer:
 
     def info(self) -> dict[str, Any]:
         metrics = self.training_metrics.get("test", {})
-        return {"model_version": self.model_version, "model_type": "LightGBM classifier + Platt calibration",
+        return {"model_version": self.model_version, "model_type": self.model_name + " + " + str(self.training_metrics.get("calibration", {}).get("chosen", "platt")) + " calibration",
                 "features": self.features, "threshold": self.threshold, "review_cost_usd": self.review_cost,
                 "calibration": self.training_metrics.get("calibration", {}).get("chosen"),
                 "test_metrics": {"pr_auc": metrics.get("ranking", {}).get("pr_auc"), "roc_auc": metrics.get("ranking", {}).get("roc_auc"),
@@ -96,9 +99,23 @@ def create_app(scorer: FraudScorer | None = None) -> FastAPI:
     app = FastAPI(title="Fraud Detection ML", version="1.0.0", lifespan=lifespan,
                   description="Calibrated, cost-aware credit-card fraud scoring service. This is a model demo, not a real financial decision system.")
 
+    static_dir = Path(__file__).resolve().parent / "static"
+    if static_dir.exists():
+        app.mount("/static", StaticFiles(directory=static_dir), name="static")
+    reports_dir = REPORTS
+    if reports_dir.exists():
+        app.mount("/reports", StaticFiles(directory=reports_dir), name="reports")
+    examples_dir = REPORTS.parent / "examples"
+    if examples_dir.exists():
+        app.mount("/examples", StaticFiles(directory=examples_dir), name="examples")
+
+    @app.get("/demo", include_in_schema=False)
+    async def demo():
+        return FileResponse(static_dir / "index.html")
+
     @app.get("/")
     async def root():
-        return {"name": "fraud-detection-ml", "docs": "/docs", "health": "/health", "model_info": "/model-info", "score": "/score"}
+        return {"name": "fraud-detection-ml", "docs": "/docs", "demo": "/demo", "health": "/health", "model_info": "/model-info", "score": "/score"}
 
     @app.get("/health")
     async def health():

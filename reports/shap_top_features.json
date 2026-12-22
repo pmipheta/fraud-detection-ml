@@ -2,76 +2,76 @@
   "sample_rows": 1000,
   "top_features": [
     {
-      "feature": "V8",
-      "mean_abs_shap": 0.45332
+      "feature": "V12",
+      "mean_abs_shap": 0.07902
     },
     {
       "feature": "V14",
-      "mean_abs_shap": 0.41318
+      "mean_abs_shap": 0.06422
     },
     {
       "feature": "V4",
-      "mean_abs_shap": 0.3523
+      "mean_abs_shap": 0.06073
     },
     {
-      "feature": "V22",
-      "mean_abs_shap": 0.28436
+      "feature": "V11",
+      "mean_abs_shap": 0.04931
     },
     {
-      "feature": "hour_sin",
-      "mean_abs_shap": 0.28314
-    },
-    {
-      "feature": "hour",
-      "mean_abs_shap": 0.26498
-    },
-    {
-      "feature": "V12",
-      "mean_abs_shap": 0.23894
-    },
-    {
-      "feature": "V26",
-      "mean_abs_shap": 0.20704
-    },
-    {
-      "feature": "Amount",
-      "mean_abs_shap": 0.20133
-    },
-    {
-      "feature": "V5",
-      "mean_abs_shap": 0.1837
-    },
-    {
-      "feature": "V1",
-      "mean_abs_shap": 0.16867
-    },
-    {
-      "feature": "V23",
-      "mean_abs_shap": 0.15933
-    },
-    {
-      "feature": "V24",
-      "mean_abs_shap": 0.14763
-    },
-    {
-      "feature": "V19",
-      "mean_abs_shap": 0.14544
-    },
-    {
-      "feature": "V18",
-      "mean_abs_shap": 0.14141
-    },
-    {
-      "feature": "V21",
-      "mean_abs_shap": 0.13315
-    },
-    {
-      "feature": "V20",
-      "mean_abs_shap": 0.1239
+      "feature": "V10",
+      "mean_abs_shap": 0.04871
     },
     {
       "feature": "V17",
-      "mean_abs_shap": 0.11343
+      "mean_abs_shap": 0.03537
+    },
+    {
+      "feature": "V16",
+      "mean_abs_shap": 0.02477
+    },
+    {
+      "feature": "V3",
+      "mean_abs_shap": 0.02278
+    },
+    {
+      "feature": "V7",
+      "mean_abs_shap": 0.01421
+    },
+    {
+      "feature": "V1",
+      "mean_abs_shap": 0.01402
+    },
+    {
+      "feature": "V18",
+      "mean_abs_shap": 0.0081
+    },
+    {
+      "feature": "V2",
+      "mean_abs_shap": 0.00745
+    },
+    {
+      "feature": "V9",
+      "mean_abs_shap": 0.00623
+    },
+    {
+      "feature": "V21",
+      "mean_abs_shap": 0.0061
+    },
+    {
+      "feature": "V19",
+      "mean_abs_shap": 0.00546
+    },
+    {
+      "feature": "V5",
+      "mean_abs_shap": 0.00523
+    },
+    {
+      "feature": "V27",
+      "mean_abs_shap": 0.00522
+    },
+    {
+      "feature": "V24",
+      "mean_abs_shap": 0.00513
     }
   ]
 }
