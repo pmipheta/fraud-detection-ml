@@ -214,9 +214,11 @@ Open http://127.0.0.1:8020/demo for the Fraud Lens playground: edit a transactio
 
 ## Tests
 
-- **23 tests passing**
-- **94% line coverage** of src/fraud_ml
-- tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets and live API behavior
+- **1,208 pytest test cases passing**
+- **96% line coverage** of src/fraud_ml
+- 23 scenario / integration tests plus 1,185 parameterized property cases
+- property cases cover every raw feature across numeric perturbations, all schema feature boundaries, 450 randomized cost-threshold / FPR-budget / calibration invariants
+- scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets and live API behavior
 
 ## Model card
 
