@@ -114,6 +114,10 @@ The threshold is not a universal fraud policy; it depends on the review-cost ass
 
 See reports/RELIABILITY_REPORT.md for the full report.
 
+## External validation
+
+IEEE-CIS external validation: the frozen ULB model fails zero-shot (ROC-AUC 0.516, PR-AUC 0.040, flags none); Platt recalibration still flags all. Native CatBoost retrained on IEEE reaches validation PR-AUC 0.192 and test PR-AUC 0.179 on 3,083 frauds — far below ULB. The methodology transfers, the ULB model and absolute performance do not. See reports/IEEE_EXTERNAL_VALIDATION.md.
+
 ## Explainability
 
 Top global SHAP features on 1,000 deterministic test rows: V12, V14, V4, V11, V10, V17, V16, V3, V7, V1. See reports/shap_top_features.json and reports/charts/shap_top_features.png.

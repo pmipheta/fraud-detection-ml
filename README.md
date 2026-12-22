@@ -123,6 +123,43 @@ A PSI comparison between train and chronological test shows **8 high-drift featu
 
 ![Drift chart](reports/charts/drift_top_features.png)
 
+## IEEE-CIS external validation
+
+Report: [IEEE_EXTERNAL_VALIDATION.md](reports/IEEE_EXTERNAL_VALIDATION.md) · metrics: [reports/ieee_external_validation.json](reports/ieee_external_validation.json)
+
+Second real dataset: **IEEE-CIS train_transaction** — 590,540 transactions, 20,663 frauds (3.499%), chronological 70/15/15 split with **3,083 frauds in test**. Shared schema: TransactionDT→Time, TransactionAmt→Amount, V1–V28; missing V1–V28 (26.4%) median-imputed from training only.
+
+### Frozen ULB model — zero-shot
+
+| Metric | Value |
+| --- | ---: |
+| PR-AUC | 0.0402 (prevalence 0.0348) |
+| ROC-AUC | 0.5156 |
+| Recall at ULB threshold 0.1715 | 0% (flagged 0) |
+| Cost | $469,608.52 = approve-all |
+
+**The frozen ULB model does not transport.** The shared V1–V28 column names are not the same feature space: ULB V1–V28 are PCA components, IEEE V1–V28 are Vesta engineered features.
+
+### Frozen ULB model — Platt recalibration on IEEE validation
+
+PR-AUC stays 0.0402 because calibration cannot change ranking. Threshold 0.0338 flags **all 88,581** test rows (recall 100%, FPR 100%). Calibration alone cannot rescue a failed feature transfer.
+
+### Dataset-native retrain — same pipeline
+
+| Model | Val PR-AUC | Test PR-AUC | Test ROC-AUC | Precision | Recall | FPR | Test cost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| RandomForest | 0.1629 | 0.1746 | 0.7648 | 8.14% | 65.20% | 26.5% | $272,341.82 |
+| LightGBM | 0.1880 | 0.1859 | 0.7756 | 8.29% | 67.66% | 27.0% | $266,426.05 |
+| **CatBoost** | **0.1918** | **0.1792** | **0.7798** | **9.36%** | **62.34%** | **21.8%** | **$265,143.91** |
+
+CatBoost wins validation PR-AUC and test PR-AUC 0.1792 is 5.15× prevalence — but far below ULB's 0.7794. The methodology transfers; the ULB-trained model and absolute performance do not. IEEE SHAP top features: V10, V11, V15, amount_log1p, Amount, V16, hour_sin, V12, V13, V19.
+
+![IEEE external comparison](reports/charts/ieee_external_model_comparison.png)
+
+![IEEE external PR curve](reports/charts/ieee_external_pr_curve.png)
+
+![IEEE external SHAP](reports/charts/ieee_external_shap.png)
+
 ## Reliability & uncertainty
 
 See the full [RELIABILITY_REPORT.md](reports/RELIABILITY_REPORT.md) and machine-readable [reports/bootstrap_ci.json](reports/bootstrap_ci.json) + [reports/rolling_backtest.json](reports/rolling_backtest.json).
@@ -205,7 +242,9 @@ Per-fold Platt calibration reduces mean ECE from **0.00178 → 0.00060** (full m
 
 ## Persistent monitoring & delayed labels
 
-- SQLite store defaults to data/monitoring.sqlite3; override with FRAUD_MONITOR_DB.
+- Durable Postgres when FRAUD_DATABASE_URL is set; otherwise SQLite at data/monitoring.sqlite3 (FRAUD_MONITOR_DB).
+- Render Blueprint creates free Postgres database fraud-lens-db and injects FRAUD_DATABASE_URL.
+- Postgres integration is tested against a real Postgres 16 service in CI.
 - Every /score and /batch-score response includes a prediction_id.
 - POST /feedback attaches a delayed label (label: 0 or 1, source).
 - GET /monitoring/summary recomputes request count, flagged rate, score p95, labeled count, observed fraud rate, labeled precision/recall, calibration gap and Brier score.
@@ -326,6 +365,8 @@ examples/         example transaction JSON
 ~~~powershell
 python scripts/download_data.py
 python -m pip install -e ".[dev]"
+python scripts/download_ieee.py
+python scripts/ieee_external_validation.py
 python scripts/train.py
 python scripts/evaluate_plots.py
 python scripts/compare_models.py
@@ -375,9 +416,9 @@ The monitoring dashboard asks for the admin API key in the header. The demo page
 
 ## Tests
 
-- **1,236 pytest test cases passing**
+- **1,238 pytest test cases passing**
 - **96% line coverage** of src/fraud_ml
-- 51 scenario / integration tests plus 1,185 parameterized property cases
+- 53 scenario / integration tests plus 1,185 parameterized property cases
 - property cases cover every raw feature across numeric perturbations, all schema feature boundaries, 450 randomized cost-threshold / FPR-budget / calibration invariants
 - scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets, live API behavior, bootstrap CIs, rolling calibration, decision policy and persistent monitoring/feedback
 
@@ -388,8 +429,9 @@ See [MODEL_CARD.md](MODEL_CARD.md).
 ## Limitations and responsible use
 
 - This is a **portfolio ML system**, not a real financial decision system.
-- Dataset is anonymised PCA data from 2013; no merchant, device, customer history or chargeback feedback.
-- Test set has only 52 frauds, so metrics have wide uncertainty.
+- ULB dataset is anonymised PCA data from 2013; no merchant, device, customer history or chargeback feedback.
+- ULB test set has only 52 frauds, so its metrics have wide uncertainty.
+- IEEE-CIS external validation used only 33 shared numeric features; richer card/email/identity/C/D/M features were not used. The frozen ULB model does not transfer; native retrain test PR-AUC is 0.179, far below ULB.
 - Cost assumption ($5 review, full Amount loss on missed fraud) is a demonstration assumption; a real deployment needs business-owned cost curves.
 - Strong temporal drift was measured; monitor PSI, score distribution and precision-at-review continuously.
 - Do not use as the sole basis for denying transactions or people; human review and fairness audits are required.

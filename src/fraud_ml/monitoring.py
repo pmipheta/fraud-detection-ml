@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from datetime import UTC, datetime
@@ -113,3 +114,12 @@ class MonitoringStore:
                     "labeled_recall": round(tp / (tp + fn), 6) if tp + fn else None,
                     "labeled_brier": round(float(np.mean((pred - y) ** 2)), 6)})
         return out
+
+
+def create_monitoring_store(target: str | Path | None = None):
+    """Choose Postgres for FRAUD_DATABASE_URL, otherwise SQLite."""
+    value = str(target or os.getenv("FRAUD_DATABASE_URL") or os.getenv("FRAUD_MONITOR_DB") or ":memory:")
+    if value.startswith(("postgres://", "postgresql://")):
+        from .monitoring_pg import PostgresMonitoringStore
+        return PostgresMonitoringStore(value)
+    return MonitoringStore(value)

@@ -1,24 +1,30 @@
+
+tests/test_postgres_monitoring.py::test_postgres_store_roundtrip_summary_and_feedback
+  C:\Users\computer\AppData\Local\Programs\Python\Python313\Lib\re\_parser.py:209: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000023AE30B4130>
+    hi = hi + 1
+  Enable tracemalloc to get traceback where the object was allocated.
   See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =============================== tests coverage ================================
 ______________ coverage: platform win32, python 3.13.14-final-0 _______________
 
-Name                          Stmts   Miss  Cover   Missing
------------------------------------------------------------
-src\fraud_ml\__init__.py          1      0   100%
-src\fraud_ml\calibrate.py        26      0   100%
-src\fraud_ml\config.py           13      0   100%
-src\fraud_ml\data.py             38      2    95%   21, 37
-src\fraud_ml\decision.py         12      0   100%
-src\fraud_ml\drift.py            25      2    92%   14, 17
-src\fraud_ml\metrics.py          62      3    95%   56, 58, 67
-src\fraud_ml\model_zoo.py        14      0   100%
-src\fraud_ml\monitoring.py       70      4    94%   74, 78-80
-src\fraud_ml\reliability.py      63      3    95%   15, 80, 82
-src\fraud_ml\schemas.py          38      0   100%
-src\fraud_ml\security.py         41      2    95%   47, 52
-src\fraud_ml\service.py         191      9    95%   63, 65, 75, 107, 198, 205, 215, 236, 243
------------------------------------------------------------
-TOTAL                           594     25    96%
-1236 passed, 15297 warnings in 10.12s
+Name                            Stmts   Miss  Cover   Missing
+-------------------------------------------------------------
+src\fraud_ml\__init__.py            1      0   100%
+src\fraud_ml\calibrate.py          26      0   100%
+src\fraud_ml\config.py             13      0   100%
+src\fraud_ml\data.py               38      2    95%   21, 37
+src\fraud_ml\decision.py           12      0   100%
+src\fraud_ml\drift.py              25      2    92%   14, 17
+src\fraud_ml\metrics.py            62      3    95%   56, 58, 67
+src\fraud_ml\model_zoo.py          14      0   100%
+src\fraud_ml\monitoring.py         77      4    95%   75, 79-81
+src\fraud_ml\monitoring_pg.py      71      1    99%   45
+src\fraud_ml\reliability.py        63      3    95%   15, 80, 82
+src\fraud_ml\schemas.py            38      0   100%
+src\fraud_ml\security.py           41      2    95%   47, 52
+src\fraud_ml\service.py           191      9    95%   63, 65, 75, 107, 198, 205, 215, 236, 243
+-------------------------------------------------------------
+TOTAL                             672     26    96%
+1238 passed, 15298 warnings in 11.91s

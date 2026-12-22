@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import MODEL_VERSION, MODELS, REPORTS, REVIEW_COST, ROOT
 from .data import feature_frame
-from .monitoring import MonitoringStore
+from .monitoring import MonitoringStore, create_monitoring_store
 from .schemas import BatchRequest, BatchResponse, FeedbackRequest, FeedbackResponse, ScoreResponse, Transaction
 from .security import RateLimiter, SecuritySettings
 
@@ -246,5 +246,5 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
     return app
 
 
-default_db = os.getenv("FRAUD_MONITOR_DB") or str(ROOT / "data" / "monitoring.sqlite3")
-app = create_app(monitor=MonitoringStore(default_db), settings=SecuritySettings.from_env())
+default_db = os.getenv("FRAUD_DATABASE_URL") or os.getenv("FRAUD_MONITOR_DB") or str(ROOT / "data" / "monitoring.sqlite3")
+app = create_app(monitor=create_monitoring_store(default_db), settings=SecuritySettings.from_env())

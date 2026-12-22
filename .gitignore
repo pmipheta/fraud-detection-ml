@@ -17,3 +17,5 @@ catboost_info/
 data/monitoring.sqlite3*
 
 .env
+
+data/ieee/

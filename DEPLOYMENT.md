@@ -25,7 +25,8 @@ Important:
 
 - FRAUD_DEMO_API_KEY is injected into the /demo HTML and is intentionally public; it is limited to single /score calls.
 - FRAUD_API_KEY is the admin key for /batch-score, /feedback and /monitoring/*. Never commit it.
-- Render free instances may use ephemeral storage; attach a persistent disk for production monitoring. Without it, SQLite resets on deploy/restart.
+- Render Blueprint now creates a free Postgres database (fraud-lens-db) and injects FRAUD_DATABASE_URL. Monitoring uses Postgres automatically when that variable is set; otherwise SQLite.
+- Render free instances may use ephemeral storage; for SQLite, attach a persistent disk or switch to Postgres. Without durable storage, monitoring resets on deploy/restart.
 - Set FRAUD_ALLOWED_ORIGINS only if another origin calls the API. Same-origin pages need no CORS setting.
 - The demo API is intentionally rate limited and should be treated as a portfolio demo, not a regulated fraud service.
 
@@ -55,3 +56,7 @@ Create a Docker Space from this repo, set the same environment variables as Rend
 - SQLite is fine for a demo; use Postgres for multi-instance production.
 - TLS is terminated by the host/reverse proxy.
 - Add legal/privacy review before handling real transaction data.
+
+## Postgres monitoring
+
+Set FRAUD_DATABASE_URL to a Postgres connection string (postgresql://...). The app auto-creates the predictions table and uses the same feedback/summary API. Render Blueprint creates fraud-lens-db and injects the internal connection string. Local test: docker run --name fraud-pg -e POSTGRES_USER=fraud -e POSTGRES_PASSWORD=fraud -e POSTGRES_DB=fraud -p 55432:5432 -d postgres:16-alpine.

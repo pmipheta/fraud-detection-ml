@@ -7,6 +7,7 @@ services:
       FRAUD_PROJECT_ROOT: /app
       FRAUD_MODEL_PATH: /app/models/fraud_risk_v2.joblib
       FRAUD_MONITOR_DB: /app/data/monitoring.sqlite3
+      FRAUD_DATABASE_URL: ${FRAUD_DATABASE_URL:-}
       FRAUD_API_KEY: ${FRAUD_API_KEY:-}
       FRAUD_DEMO_API_KEY: ${FRAUD_DEMO_API_KEY:-}
       FRAUD_RATE_LIMIT_PER_MINUTE: ${FRAUD_RATE_LIMIT_PER_MINUTE:-120}
