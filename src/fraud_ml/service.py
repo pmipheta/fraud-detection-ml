@@ -172,6 +172,12 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
         html = html.replace("__FRAUD_DEMO_KEY__", settings.demo_api_key or "")
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
+    @app.get("/test-lab", include_in_schema=False)
+    async def test_lab():
+        html = (static_dir / "test_lab.html").read_text(encoding="utf-8")
+        html = html.replace("__FRAUD_DEMO_KEY__", settings.demo_api_key or "")
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
     @app.get("/monitoring", include_in_schema=False)
     async def monitoring_page():
         return FileResponse(static_dir / "monitoring.html")

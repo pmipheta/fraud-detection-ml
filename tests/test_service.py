@@ -138,3 +138,14 @@ def test_report_includes_eleven_model_families():
     assert set(report["validation_models"]) == set(report["test_models"])
     assert "extra_trees_balanced" in report["validation_models"]
     assert "lda" in report["validation_models"]
+
+
+def test_test_lab_page_and_cases_are_served():
+    app = create_app(FraudScorer())
+    with TestClient(app) as client:
+        page = client.get("/test-lab")
+        assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+        assert "Twelve real holdouts." in page.text and "/examples/test_cases.json" in page.text
+        cases = client.get("/examples/test_cases.json").json()["cases"]
+        assert len(cases) == 12 and sum(c["actual_label"] for c in cases) == 7
+        assert all("transaction" in c and "expected_decision" in c for c in cases)

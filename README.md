@@ -342,6 +342,10 @@ uvicorn fraud_ml.service:app --host 127.0.0.1 --port 8020
 
 Open http://127.0.0.1:8020/demo for the Fraud Lens playground: edit a transaction JSON, load high-risk or legit examples, score it, and see the calibrated probability, cost-based decision, risk level and model metrics.
 
+Open http://127.0.0.1:8020/test-lab for 12 curated real holdout cases — 7 fraud / 5 legit — with per-case scoring and a Run all 12 summary (TP/FN/FP/TN and expected-decision match).
+
+![Test Lab](reports/screenshots/test_lab.png)
+
 Open http://127.0.0.1:8020/monitoring for the persistent monitoring dashboard and delayed-label feedback.
 
 ![Persistent monitoring dashboard](reports/screenshots/monitoring.png)
@@ -371,9 +375,9 @@ The monitoring dashboard asks for the admin API key in the header. The demo page
 
 ## Tests
 
-- **1,235 pytest test cases passing**
+- **1,236 pytest test cases passing**
 - **96% line coverage** of src/fraud_ml
-- 50 scenario / integration tests plus 1,185 parameterized property cases
+- 51 scenario / integration tests plus 1,185 parameterized property cases
 - property cases cover every raw feature across numeric perturbations, all schema feature boundaries, 450 randomized cost-threshold / FPR-budget / calibration invariants
 - scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets, live API behavior, bootstrap CIs, rolling calibration, decision policy and persistent monitoring/feedback
 

@@ -18,7 +18,7 @@ src\fraud_ml\monitoring.py       70      4    94%   74, 78-80
 src\fraud_ml\reliability.py      63      3    95%   15, 80, 82
 src\fraud_ml\schemas.py          38      0   100%
 src\fraud_ml\security.py         41      2    95%   47, 52
-src\fraud_ml\service.py         186      9    95%   63, 65, 75, 107, 192, 199, 209, 230, 237
+src\fraud_ml\service.py         191      9    95%   63, 65, 75, 107, 198, 205, 215, 236, 243
 -----------------------------------------------------------
-TOTAL                           589     25    96%
-1235 passed, 14492 warnings in 10.58s
+TOTAL                           594     25    96%
+1236 passed, 15297 warnings in 10.12s
