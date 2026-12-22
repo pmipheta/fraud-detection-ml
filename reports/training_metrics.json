@@ -1,0 +1,442 @@
+{
+  "dataset": {
+    "name": "ULB Credit Card Fraud Detection (creditcard.csv)",
+    "rows": 284807,
+    "frauds": 492,
+    "features": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "Amount",
+      "amount_log1p",
+      "hour",
+      "hour_sin",
+      "hour_cos"
+    ],
+    "split": "chronological 70/15/15, no shuffle"
+  },
+  "splits": {
+    "train": {
+      "rows": 199364,
+      "frauds": 384
+    },
+    "val": {
+      "rows": 42721,
+      "frauds": 56
+    },
+    "test": {
+      "rows": 42722,
+      "frauds": 52
+    }
+  },
+  "validation_models": {
+    "logistic_balanced": {
+      "pr_auc": 0.84309,
+      "roc_auc": 0.98202,
+      "prevalence": 0.001311,
+      "fit_seconds": 0.63
+    },
+    "lightgbm_balanced": {
+      "pr_auc": 0.86782,
+      "roc_auc": 0.98393,
+      "prevalence": 0.001311,
+      "fit_seconds": 4.19
+    },
+    "xgboost_weighted": {
+      "pr_auc": 0.84605,
+      "roc_auc": 0.99314,
+      "prevalence": 0.001311,
+      "fit_seconds": 2.92
+    }
+  },
+  "test_models": {
+    "logistic_balanced": {
+      "pr_auc": 0.71499,
+      "roc_auc": 0.97683,
+      "prevalence": 0.001217
+    },
+    "lightgbm_balanced": {
+      "pr_auc": 0.7614,
+      "roc_auc": 0.97757,
+      "prevalence": 0.001217
+    },
+    "xgboost_weighted": {
+      "pr_auc": 0.76266,
+      "roc_auc": 0.97727,
+      "prevalence": 0.001217
+    }
+  },
+  "best_model": "lightgbm_balanced",
+  "calibration": {
+    "chosen": "platt",
+    "validation_brier": {
+      "platt": 0.0003023506631724594,
+      "isotonic": 0.00026852607671819923
+    },
+    "isotonic_unique": 10,
+    "validation_raw": {
+      "brier": 0.000307,
+      "log_loss": 0.001972,
+      "ece_10bin": 0.00024,
+      "bins": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "n": 42657,
+          "confidence": 0.0001,
+          "accuracy": 0.0002
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "n": 5,
+          "confidence": 0.1334,
+          "accuracy": 0.2
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "n": 7,
+          "confidence": 0.2555,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "n": 1,
+          "confidence": 0.3154,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "n": 3,
+          "confidence": 0.4047,
+          "accuracy": 0.3333
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "n": 1,
+          "confidence": 0.5479,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "n": 1,
+          "confidence": 0.7463,
+          "accuracy": 1.0
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "n": 2,
+          "confidence": 0.8181,
+          "accuracy": 1.0
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "n": 44,
+          "confidence": 0.9985,
+          "accuracy": 0.9545
+        }
+      ]
+    },
+    "validation_calibrated": {
+      "brier": 0.000302,
+      "log_loss": 0.001817,
+      "ece_10bin": 0.000123,
+      "bins": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "n": 42662,
+          "confidence": 0.0002,
+          "accuracy": 0.0002
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "n": 8,
+          "confidence": 0.1411,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "n": 4,
+          "confidence": 0.2278,
+          "accuracy": 0.25
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "n": 2,
+          "confidence": 0.4665,
+          "accuracy": 1.0
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "n": 1,
+          "confidence": 0.5258,
+          "accuracy": 1.0
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "n": 3,
+          "confidence": 0.8689,
+          "accuracy": 0.3333
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "n": 41,
+          "confidence": 0.9953,
+          "accuracy": 1.0
+        }
+      ]
+    },
+    "test_raw": {
+      "brier": 0.000489,
+      "log_loss": 0.003411,
+      "ece_10bin": 0.000441,
+      "bins": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "n": 42655,
+          "confidence": 0.0001,
+          "accuracy": 0.0003
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "n": 12,
+          "confidence": 0.1474,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "n": 3,
+          "confidence": 0.2483,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "n": 3,
+          "confidence": 0.3694,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "n": 1,
+          "confidence": 0.4032,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "n": 1,
+          "confidence": 0.5529,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "n": 1,
+          "confidence": 0.6632,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "n": 1,
+          "confidence": 0.7755,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "n": 2,
+          "confidence": 0.8657,
+          "accuracy": 0.5
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "n": 43,
+          "confidence": 0.9925,
+          "accuracy": 0.8837
+        }
+      ]
+    },
+    "test_calibrated": {
+      "brier": 0.000424,
+      "log_loss": 0.002829,
+      "ece_10bin": 0.000211,
+      "bins": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "n": 42663,
+          "confidence": 0.0003,
+          "accuracy": 0.0003
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "n": 9,
+          "confidence": 0.133,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.3,
+          "n": 3,
+          "confidence": 0.234,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.3,
+          "hi": 0.4,
+          "n": 1,
+          "confidence": 0.3642,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "n": 1,
+          "confidence": 0.4636,
+          "accuracy": 0.0
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6,
+          "n": 1,
+          "confidence": 0.5424,
+          "accuracy": 1.0
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.7,
+          "n": 3,
+          "confidence": 0.6576,
+          "accuracy": 0.3333
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.8,
+          "n": 2,
+          "confidence": 0.707,
+          "accuracy": 0.5
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "n": 2,
+          "confidence": 0.8899,
+          "accuracy": 0.5
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "n": 37,
+          "confidence": 0.9963,
+          "accuracy": 0.9459
+        }
+      ]
+    }
+  },
+  "decision": {
+    "review_cost_usd": 5.0,
+    "cost_based_threshold": 0.04927689741451209,
+    "validation_cost": {
+      "threshold": 0.049277,
+      "review_cost": 5.0,
+      "flagged": 71,
+      "false_positives": 22,
+      "false_negatives": 7,
+      "true_positives": 49,
+      "missed_fraud_amount": 161.55,
+      "review_cost_total": 355.0,
+      "total_cost": 516.55
+    },
+    "fpr_1pct_threshold": 0.002653112419450604,
+    "fpr_1pct_test": {
+      "threshold": 0.002653,
+      "tp": 41,
+      "fp": 540,
+      "fn": 11,
+      "tn": 42130,
+      "precision": 0.07057,
+      "recall": 0.78846,
+      "f1": 0.12954,
+      "fpr": 0.01266
+    }
+  },
+  "test": {
+    "ranking": {
+      "pr_auc": 0.7614,
+      "roc_auc": 0.97757,
+      "prevalence": 0.001217
+    },
+    "at_cost_threshold": {
+      "threshold": 0.049277,
+      "tp": 39,
+      "fp": 34,
+      "fn": 13,
+      "tn": 42636,
+      "precision": 0.53425,
+      "recall": 0.75,
+      "f1": 0.624,
+      "fpr": 0.0008
+    },
+    "cost": {
+      "threshold": 0.049277,
+      "review_cost": 5.0,
+      "flagged": 73,
+      "false_positives": 34,
+      "false_negatives": 13,
+      "true_positives": 39,
+      "missed_fraud_amount": 2372.4,
+      "review_cost_total": 365.0,
+      "total_cost": 2737.4
+    },
+    "all_approve_cost": 6168.88,
+    "flag_all_cost": 213610.0
+  },
+  "training_seconds": 10.2
+}

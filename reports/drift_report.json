@@ -1,0 +1,174 @@
+{
+  "method": "PSI \u00b7 reference quantile bins",
+  "thresholds": {
+    "moderate": 0.1,
+    "high": 0.25
+  },
+  "features": [
+    {
+      "feature": "hour",
+      "psi": 8.53573,
+      "status": "high"
+    },
+    {
+      "feature": "hour_cos",
+      "psi": 6.63263,
+      "status": "high"
+    },
+    {
+      "feature": "hour_sin",
+      "psi": 6.46773,
+      "status": "high"
+    },
+    {
+      "feature": "V1",
+      "psi": 1.01399,
+      "status": "high"
+    },
+    {
+      "feature": "V3",
+      "psi": 0.75043,
+      "status": "high"
+    },
+    {
+      "feature": "V28",
+      "psi": 0.53194,
+      "status": "high"
+    },
+    {
+      "feature": "V11",
+      "psi": 0.33937,
+      "status": "high"
+    },
+    {
+      "feature": "V25",
+      "psi": 0.28627,
+      "status": "high"
+    },
+    {
+      "feature": "V12",
+      "psi": 0.21753,
+      "status": "moderate"
+    },
+    {
+      "feature": "V15",
+      "psi": 0.21747,
+      "status": "moderate"
+    },
+    {
+      "feature": "V5",
+      "psi": 0.16747,
+      "status": "moderate"
+    },
+    {
+      "feature": "V22",
+      "psi": 0.16435,
+      "status": "moderate"
+    },
+    {
+      "feature": "V4",
+      "psi": 0.14797,
+      "status": "moderate"
+    },
+    {
+      "feature": "V26",
+      "psi": 0.1458,
+      "status": "moderate"
+    },
+    {
+      "feature": "V24",
+      "psi": 0.13432,
+      "status": "moderate"
+    },
+    {
+      "feature": "V23",
+      "psi": 0.13323,
+      "status": "moderate"
+    },
+    {
+      "feature": "V21",
+      "psi": 0.10133,
+      "status": "moderate"
+    },
+    {
+      "feature": "V14",
+      "psi": 0.07878,
+      "status": "stable"
+    },
+    {
+      "feature": "V7",
+      "psi": 0.07418,
+      "status": "stable"
+    },
+    {
+      "feature": "V6",
+      "psi": 0.06752,
+      "status": "stable"
+    },
+    {
+      "feature": "V9",
+      "psi": 0.06342,
+      "status": "stable"
+    },
+    {
+      "feature": "V20",
+      "psi": 0.05483,
+      "status": "stable"
+    },
+    {
+      "feature": "V27",
+      "psi": 0.04379,
+      "status": "stable"
+    },
+    {
+      "feature": "V17",
+      "psi": 0.04338,
+      "status": "stable"
+    },
+    {
+      "feature": "V8",
+      "psi": 0.04208,
+      "status": "stable"
+    },
+    {
+      "feature": "V13",
+      "psi": 0.0404,
+      "status": "stable"
+    },
+    {
+      "feature": "V19",
+      "psi": 0.0338,
+      "status": "stable"
+    },
+    {
+      "feature": "V10",
+      "psi": 0.03305,
+      "status": "stable"
+    },
+    {
+      "feature": "V18",
+      "psi": 0.02711,
+      "status": "stable"
+    },
+    {
+      "feature": "Amount",
+      "psi": 0.02279,
+      "status": "stable"
+    },
+    {
+      "feature": "amount_log1p",
+      "psi": 0.02279,
+      "status": "stable"
+    },
+    {
+      "feature": "V2",
+      "psi": 0.02142,
+      "status": "stable"
+    },
+    {
+      "feature": "V16",
+      "psi": 0.01079,
+      "status": "stable"
+    }
+  ]
+}
