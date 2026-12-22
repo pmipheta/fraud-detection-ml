@@ -2,21 +2,28 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 import joblib
 import numpy as np
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import MODEL_VERSION, MODELS, REPORTS, REVIEW_COST, ROOT
 from .data import feature_frame
 from .monitoring import MonitoringStore
 from .schemas import BatchRequest, BatchResponse, FeedbackRequest, FeedbackResponse, ScoreResponse, Transaction
+from .security import RateLimiter, SecuritySettings
+
+logger = logging.getLogger("fraud_ml.access")
 
 
 class ModelUnavailable(RuntimeError):
@@ -87,9 +94,37 @@ class FraudScorer:
                 "window": len(scores)}
 
 
-def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | None = None) -> FastAPI:
+def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | None = None,
+               settings: SecuritySettings | None = None) -> FastAPI:
     active_scorer = scorer
     active_monitor = monitor if monitor is not None else MonitoringStore(":memory:")
+    settings = settings or SecuritySettings()
+    limiter = RateLimiter(settings.rate_limit_per_minute)
+
+    def client_ip(request: Request) -> str:
+        forwarded = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        return request.client.host if request.client else "unknown"
+
+    def presented_key(request: Request) -> str | None:
+        key = request.headers.get("x-api-key")
+        if key:
+            return key.strip()
+        auth = request.headers.get("authorization", "")
+        if auth.lower().startswith("bearer "):
+            return auth[7:].strip()
+        return None
+
+    def guard(request: Request, admin: bool = False) -> None:
+        if settings.auth_enabled:
+            key = presented_key(request)
+            allowed_key = settings.is_admin(key) or (not admin and settings.is_demo(key))
+            if not allowed_key:
+                raise HTTPException(401, "Invalid or missing API key", headers={"WWW-Authenticate": "ApiKey"})
+        allowed, retry_after = limiter.allow(client_ip(request))
+        if not allowed:
+            raise HTTPException(429, "Rate limit exceeded", headers={"Retry-After": str(retry_after)})
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -100,6 +135,26 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
 
     app = FastAPI(title="Fraud Detection ML", version="1.0.0", lifespan=lifespan,
                   description="Calibrated, cost-aware credit-card fraud scoring service. This is a model demo, not a real financial decision system.")
+    if settings.allowed_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins), allow_credentials=False,
+                           allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "X-API-Key", "Authorization", "X-Request-ID"])
+
+    @app.middleware("http")
+    async def request_context(request: Request, call_next):
+        request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
+        started = time.perf_counter()
+        length = request.headers.get("content-length")
+        if settings.max_request_bytes and length and length.isdigit() and int(length) > settings.max_request_bytes:
+            response = JSONResponse(status_code=413, content={"detail": "Request body too large"})
+        else:
+            response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        logger.info(json.dumps({"event": "request", "request_id": request_id, "method": request.method, "path": request.url.path,
+                                "status": response.status_code, "duration_ms": round((time.perf_counter() - started) * 1000, 1)},
+                               separators=(",", ":")))
+        return response
 
     static_dir = Path(__file__).resolve().parent / "static"
     if static_dir.exists():
@@ -113,7 +168,9 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
 
     @app.get("/demo", include_in_schema=False)
     async def demo():
-        return FileResponse(static_dir / "index.html")
+        html = (static_dir / "index.html").read_text(encoding="utf-8")
+        html = html.replace("__FRAUD_DEMO_KEY__", settings.demo_api_key or "")
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
     @app.get("/monitoring", include_in_schema=False)
     async def monitoring_page():
@@ -122,7 +179,7 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
     @app.get("/")
     async def root():
         return {"name": "fraud-detection-ml", "docs": "/docs", "demo": "/demo", "health": "/health", "model_info": "/model-info",
-                "score": "/score", "feedback": "/feedback", "monitoring": "/monitoring/summary"}
+                "score": "/score", "feedback": "/feedback", "monitoring": "/monitoring", "auth": "api_key" if settings.auth_enabled else "disabled"}
 
     @app.get("/health")
     async def health():
@@ -136,7 +193,8 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
         return active_scorer.info()
 
     @app.post("/score", response_model=ScoreResponse)
-    async def score(transaction: Transaction):
+    async def score(transaction: Transaction, request: Request):
+        guard(request, admin=False)
         if active_scorer is None:
             raise HTTPException(503, "Model not loaded")
         record = transaction.model_dump()
@@ -145,7 +203,8 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
         return result
 
     @app.post("/batch-score", response_model=BatchResponse)
-    async def batch_score(payload: BatchRequest):
+    async def batch_score(payload: BatchRequest, request: Request):
+        guard(request, admin=True)
         if active_scorer is None:
             raise HTTPException(503, "Model not loaded")
         records = [item.model_dump() for item in payload.transactions]
@@ -157,20 +216,23 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
                 "flagged_rate": round(flagged / len(predictions), 5), "model_version": active_scorer.model_version}
 
     @app.post("/feedback", response_model=FeedbackResponse)
-    async def feedback(payload: FeedbackRequest):
+    async def feedback(payload: FeedbackRequest, request: Request):
+        guard(request, admin=True)
         try:
             return active_monitor.record_label(payload.prediction_id, payload.label, payload.source)
         except KeyError as exc:
             raise HTTPException(404, str(exc)) from exc
 
     @app.get("/monitoring/summary")
-    async def monitoring():
+    async def monitoring(request: Request):
+        guard(request, admin=True)
         if active_scorer is None:
             raise HTTPException(503, "Model not loaded")
         return active_monitor.summary()
 
     @app.get("/monitoring/recent")
-    async def monitoring_recent(limit: int = 20):
+    async def monitoring_recent(request: Request, limit: int = 20):
+        guard(request, admin=True)
         if active_scorer is None:
             raise HTTPException(503, "Model not loaded")
         return {"predictions": active_monitor.recent(limit)}
@@ -179,4 +241,4 @@ def create_app(scorer: FraudScorer | None = None, monitor: MonitoringStore | Non
 
 
 default_db = os.getenv("FRAUD_MONITOR_DB") or str(ROOT / "data" / "monitoring.sqlite3")
-app = create_app(monitor=MonitoringStore(default_db))
+app = create_app(monitor=MonitoringStore(default_db), settings=SecuritySettings.from_env())

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: fraud-detection-ml
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: FRAUD_API_KEY
+        generateValue: true
+      - key: FRAUD_DEMO_API_KEY
+        generateValue: true
+      - key: FRAUD_RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: FRAUD_MAX_REQUEST_BYTES
+        value: "2000000"
+      - key: FRAUD_ALLOWED_ORIGINS
+        value: ""

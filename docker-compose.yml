@@ -4,9 +4,21 @@ services:
     ports:
       - "8020:8020"
     environment:
+      FRAUD_PROJECT_ROOT: /app
       FRAUD_MODEL_PATH: /app/models/fraud_risk_v2.joblib
+      FRAUD_MONITOR_DB: /app/data/monitoring.sqlite3
+      FRAUD_API_KEY: ${FRAUD_API_KEY:-}
+      FRAUD_DEMO_API_KEY: ${FRAUD_DEMO_API_KEY:-}
+      FRAUD_RATE_LIMIT_PER_MINUTE: ${FRAUD_RATE_LIMIT_PER_MINUTE:-120}
+      FRAUD_MAX_REQUEST_BYTES: ${FRAUD_MAX_REQUEST_BYTES:-2000000}
+      FRAUD_ALLOWED_ORIGINS: ${FRAUD_ALLOWED_ORIGINS:-}
+    volumes:
+      - fraud_data:/app/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8020/health', timeout=3)"]
       interval: 15s
       timeout: 5s
       retries: 3
+
+volumes:
+  fraud_data:

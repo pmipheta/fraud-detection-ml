@@ -1,9 +1,10 @@
 """Paths and modelling constants."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.getenv("FRAUD_PROJECT_ROOT") or Path(__file__).resolve().parents[2])
 RAW_DATA = ROOT / "data" / "raw" / "creditcard.csv"
 MODELS = ROOT / "models"
 REPORTS = ROOT / "reports"

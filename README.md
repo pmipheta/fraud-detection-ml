@@ -346,11 +346,34 @@ Open http://127.0.0.1:8020/monitoring for the persistent monitoring dashboard an
 
 ![Persistent monitoring dashboard](reports/screenshots/monitoring.png)
 
+## Deployment & security
+
+See [DEPLOYMENT.md](DEPLOYMENT.md), [.env.example](.env.example), [render.yaml](render.yaml) and [docker-compose.yml](docker-compose.yml).
+
+~~~powershell
+copy .env.example .env    # replace both keys with long random values
+docker compose up -d --build
+~~~
+
+- Hardened Docker image: non-root user, healthcheck, runtime-only dependencies, SQLite volume
+- Admin API key: full access to /batch-score, /feedback and /monitoring/*
+- Public demo API key: injected into /demo HTML; limited to single /score calls
+- X-API-Key or Authorization: Bearer supported
+- In-process sliding-window rate limit (default 120/min per client IP)
+- Request body size limit (default 2 MB → HTTP 413)
+- CORS allowlist via FRAUD_ALLOWED_ORIGINS
+- X-Request-ID on every response + structured JSON access logs
+- Security headers: nosniff, no-referrer
+- Uvicorn proxy headers enabled behind a TLS reverse proxy
+- Render Blueprint included for a permanent public HTTPS CPU deployment
+
+The monitoring dashboard asks for the admin API key in the header. The demo page uses the limited public demo key automatically.
+
 ## Tests
 
-- **1,228 pytest test cases passing**
+- **1,235 pytest test cases passing**
 - **96% line coverage** of src/fraud_ml
-- 43 scenario / integration tests plus 1,185 parameterized property cases
+- 50 scenario / integration tests plus 1,185 parameterized property cases
 - property cases cover every raw feature across numeric perturbations, all schema feature boundaries, 450 randomized cost-threshold / FPR-budget / calibration invariants
 - scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets, live API behavior, bootstrap CIs, rolling calibration, decision policy and persistent monitoring/feedback
 
