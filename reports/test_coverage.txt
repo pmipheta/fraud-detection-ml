@@ -1,14 +1,20 @@
 
-Name                        Stmts   Miss  Cover   Missing
----------------------------------------------------------
-src\fraud_ml\__init__.py        1      0   100%
-src\fraud_ml\calibrate.py      26      0   100%
-src\fraud_ml\config.py         12      0   100%
-src\fraud_ml\data.py           38      2    95%   21, 37
-src\fraud_ml\drift.py          25      2    92%   14, 17
-src\fraud_ml\metrics.py        56      1    98%   60
-src\fraud_ml\schemas.py        27      0   100%
-src\fraud_ml\service.py       112      7    94%   55, 57, 67, 128, 134, 140, 150
----------------------------------------------------------
-TOTAL                         297     12    96%
-1209 passed, 7246 warnings in 9.03s
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.13.14-final-0 _______________
+
+Name                          Stmts   Miss  Cover   Missing
+-----------------------------------------------------------
+src\fraud_ml\__init__.py          1      0   100%
+src\fraud_ml\calibrate.py        26      0   100%
+src\fraud_ml\config.py           12      0   100%
+src\fraud_ml\data.py             38      2    95%   21, 37
+src\fraud_ml\drift.py            25      2    92%   14, 17
+src\fraud_ml\metrics.py          62      3    95%   56, 58, 67
+src\fraud_ml\model_zoo.py        14     14     0%   2-23
+src\fraud_ml\reliability.py      63      3    95%   15, 80, 82
+src\fraud_ml\schemas.py          27      0   100%
+src\fraud_ml\service.py         112      7    94%   55, 57, 67, 128, 134, 140, 150
+-----------------------------------------------------------
+TOTAL                           380     31    92%
+1215 passed, 7246 warnings in 13.72s

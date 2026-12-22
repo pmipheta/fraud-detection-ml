@@ -72,14 +72,14 @@ Full leaderboard: [reports/MODEL_COMPARISON.md](reports/MODEL_COMPARISON.md) · 
 ### Final test performance at the cost threshold
 
 - Model: RandomForest (200 trees, depth 16) + Platt calibration
-- Cost threshold: **0.14750**
+- Cost threshold: **0.17151**
 - PR-AUC: **0.7794**
 - ROC-AUC: **0.9523**
-- Precision: **81.25%**
+- Precision: **82.98%**
 - Recall: **75.0%**
-- F1: **0.780**
-- FPR: **0.021%**
-- TP 39 · FP 9 · FN 13 · TN 42,661
+- F1: **0.788**
+- FPR: **0.019%**
+- TP 39 · FP 8 · FN 13 · TN 42,662
 
 ![Precision recall and confusion matrix](reports/charts/precision_recall_confusion.png)
 
@@ -92,10 +92,10 @@ At the validation-selected threshold on test:
 | Policy | Test cost |
 | --- | ---: |
 | Approve everything | $6,168.88 |
-| **Model + cost threshold** | **$2,612.40** |
+| **Model + cost threshold** | **$2,607.40** |
 | Flag every transaction | $213,610.00 |
 
-**57.65% lower fraud loss than approving everything**, while flagging only **48 of 42,722 transactions (0.112%)**.
+**57.73% lower fraud loss than approving everything**, while flagging only **47 of 42,722 transactions (0.110%)**.
 
 ![Cost threshold curve](reports/charts/cost_threshold.png)
 
@@ -122,6 +122,55 @@ Top mean absolute SHAP features for the RandomForest winner: **V12, V14, V4, V11
 A PSI comparison between train and chronological test shows **8 high-drift features** — including hour, hour_sin and hour_cos (PSI > 6) and several PCA features. That is expected with a time split over only two days and is a warning: **monitor drift and re-calibrate/re-train frequently in production**. The validation-selected 1% FPR threshold did hold on test at 0.916% FPR with 84.6% recall, but this is not a guarantee under future temporal shift.
 
 ![Drift chart](reports/charts/drift_top_features.png)
+
+## Reliability & uncertainty
+
+See the full [RELIABILITY_REPORT.md](reports/RELIABILITY_REPORT.md) and machine-readable [reports/bootstrap_ci.json](reports/bootstrap_ci.json) + [reports/rolling_backtest.json](reports/rolling_backtest.json).
+
+### 1,000-resample bootstrap on the frozen test set
+
+| Metric | Estimate | 95% CI |
+| --- | ---: | --- |
+| PR-AUC | **0.779** | [0.679, 0.876] |
+| Precision | **0.830** | [0.723, 0.930] |
+| Recall | **0.750** | [0.635, 0.865] |
+| F1 | **0.788** | [0.700, 0.869] |
+| Cost (USD) | **2,607.40** | [533.47, 5,587.77] |
+| Flagged rate | **0.110%** | [0.091%, 0.129%] |
+
+Stratified bootstrap within class keeps all 52 frauds and 42,670 legit transactions represented in every resample.
+
+**Is RandomForest actually better than LightGBM?** Paired bootstrap on identical resampled rows: PR-AUC difference **+0.0180**, 95% CI **[-0.0051, +0.0456]**, RandomForest higher in **92%** of resamples. The CI crosses zero, so the honest answer is **no clear winner** on the original test split.
+
+### Rolling-origin backtest · all 11 models
+
+Expanding-window time-series validation: 8 chronological blocks; 4 folds train on blocks 0..2+i, validate 3+i and test 4+i.
+
+| Rank | Model | Mean test PR-AUC | Std |
+| ---: | --- | ---: | ---: |
+| 1 | RandomForest | **0.7969** | ±0.0609 |
+| 2 | LightGBM | **0.7939** | ±0.0653 |
+| 3 | XGBoost | 0.7799 | ±0.0619 |
+| 4 | LDA | 0.7795 | ±0.0863 |
+| 5 | ExtraTrees | 0.7778 | ±0.0817 |
+| 6 | CatBoost | 0.7766 | ±0.0701 |
+| 7 | HistGB | 0.7410 | ±0.0823 |
+| 8 | Logistic | 0.7064 | ±0.0862 |
+| 9 | DecisionTree | 0.5458 | ±0.0703 |
+| 10 | SGD Logistic | 0.4273 | ±0.1767 |
+| 11 | GaussianNB | 0.0726 | ±0.0518 |
+
+RandomForest wins the original split but only **2 of 4 rolling folds** against LightGBM (mean difference +0.0030). The safe conclusion: **RandomForest and LightGBM are effectively tied; RandomForest is a reasonable point-estimate winner, not a decisively superior model.**
+
+The validation-bootstrap threshold interval is wide: **0.1715–0.5669**, showing that threshold selection is one of the least stable parts of the system. Recalibrate/re-select thresholds per window.
+
+![Bootstrap PR-AUC confidence intervals](reports/charts/bootstrap_ci_pr_auc.png)
+
+![RandomForest metric confidence intervals](reports/charts/bootstrap_winner_metrics.png)
+
+![Rolling-origin mean PR-AUC](reports/charts/rolling_backtest_pr_auc.png)
+
+![Rolling-origin fold heatmap](reports/charts/rolling_backtest_heatmap.png)
 
 ## Scoring API
 
@@ -160,15 +209,15 @@ Response shape:
   "decision": "review",
   "risk_level": "high",
   "model_version": "fraud_risk_v2",
-  "threshold": 0.1474954128440367,
+  "threshold": 0.1715113635336917,
   "review_cost_usd": 5.0
 }
 ~~~
 
 Decision rules:
 
-- fraud_probability < 0.1475 → approve (low risk)
-- 0.1475 ≤ probability < 0.5 → review (moderate risk)
+- fraud_probability < 0.1715 → approve (low risk)
+- 0.1715 ≤ probability < 0.5 → review (moderate risk)
 - probability ≥ 0.5 → review (high risk)
 
 ## Serving latency
@@ -191,7 +240,7 @@ flowchart LR
     V --> F[Feature builder: log Amount, hour sin/cos, V1–V28]
     F --> M[RandomForest classifier]
     M --> P[Platt calibration]
-    P --> T{Cost threshold 0.1475}
+    P --> T{Cost threshold 0.1715}
     T -->|below| A[approve]
     T -->|above| R[review]
     API --> MON[monitoring summary]
@@ -235,9 +284,9 @@ Open http://127.0.0.1:8020/demo for the Fraud Lens playground: edit a transactio
 
 ## Tests
 
-- **1,209 pytest test cases passing**
-- **96% line coverage** of src/fraud_ml
-- 24 scenario / integration tests plus 1,185 parameterized property cases
+- **1,215 pytest test cases passing**
+- **92% line coverage** of src/fraud_ml
+- 30 scenario / integration tests plus 1,185 parameterized property cases
 - property cases cover every raw feature across numeric perturbations, all schema feature boundaries, 450 randomized cost-threshold / FPR-budget / calibration invariants
 - scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets and live API behavior
 

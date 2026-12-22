@@ -5,7 +5,7 @@
 - **Model type:** RandomForest binary classifier (200 trees, depth 16) + Platt probability calibration
 - **Version:** fraud_risk_v2
 - **Task:** score a credit-card transaction as fraud probability
-- **Threshold:** 0.1474954128440367 (chosen on validation cost)
+- **Threshold:** 0.1715113635336917 (chosen on validation cost)
 - **Training framework:** scikit-learn, LightGBM 4.7.0, XGBoost 3.4.1, CatBoost, SHAP 0.54.1
 - **Artifact:** models/fraud_risk_v2.joblib (base model + calibrator + threshold + feature list)
 
@@ -75,11 +75,11 @@ Selection was based only on validation PR-AUC. Test metrics were evaluated once 
 
 - PR-AUC: 0.77938
 - ROC-AUC: 0.95228
-- Precision: 0.8125
+- Precision: 0.82979
 - Recall: 0.75
-- F1: 0.78
-- FPR: 0.00021
-- TP 39, FP 9, FN 13, TN 42,661
+- F1: 0.788
+- FPR: 0.00019
+- TP 39, FP 8, FN 13, TN 42,662
 
 The test PR-AUC is lower than validation PR-AUC (0.8744), consistent with temporal distribution shift. RandomForest had the highest test PR-AUC too (0.77938). XGBoost had the highest test ROC-AUC (0.97757) but lower PR-AUC and was not selected using test data.
 
@@ -92,7 +92,7 @@ The test PR-AUC is lower than validation PR-AUC (0.8744), consistent with tempor
 | Policy | Test cost |
 | --- | ---: |
 | Approve everything | $6,168.88 |
-| **Model + cost threshold** | **$2,612.40** |
+| **Model + cost threshold** | **$2,607.40** |
 | Flag everything | $213,610.00 |
 
 The threshold is not a universal fraud policy; it depends on the review-cost assumption. Recalculate it for a real operating environment.
@@ -102,6 +102,17 @@ The threshold is not a universal fraud policy; it depends on the review-cost ass
 - Raw RandomForest test Brier: 0.000400; Platt: **0.000378**
 - Raw test ECE: 0.001149; Platt: **0.000213**
 - Platt scaling chosen for final model because it preserved ranking; isotonic was compared but rejected because rare positives produce too few distinct probabilities.
+
+## Uncertainty and temporal stability
+
+- 1,000-resample stratified bootstrap test PR-AUC: **0.779**, 95% CI **[0.679, 0.876]**
+- Bootstrap precision **0.830 [0.723, 0.930]**, recall **0.750 [0.635, 0.865]**, cost **$2,607 [$533, $5,588]**
+- Paired bootstrap RandomForest − LightGBM PR-AUC: **+0.018**, 95% CI **[-0.005, +0.046]** → no clear winner
+- 4-fold expanding-window rolling backtest mean test PR-AUC: RandomForest **0.7969 ± 0.0609**, LightGBM **0.7939 ± 0.0653**, RF wins **2/4** folds
+- Validation-bootstrap threshold 95% interval: **[0.1715, 0.5669]** — threshold selection is unstable with only 56 validation frauds
+- Exact sorted-cost threshold selection replaced the earlier coarse grid (threshold moved 0.1475 → 0.1715, validation cost $411.30 → $406.30)
+
+See reports/RELIABILITY_REPORT.md for the full report.
 
 ## Explainability
 

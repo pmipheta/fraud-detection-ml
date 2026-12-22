@@ -1,0 +1,216 @@
+{
+  "test_bootstrap": {
+    "n_boot": 1000,
+    "seed": 42,
+    "method": "stratified bootstrap within class, percentile 95% CI",
+    "metrics": {
+      "pr_auc": {
+        "estimate": 0.779378,
+        "mean": 0.781645,
+        "std": 0.051286,
+        "ci_low": 0.6787,
+        "ci_high": 0.875845
+      },
+      "precision": {
+        "estimate": 0.82979,
+        "mean": 0.83316,
+        "std": 0.051953,
+        "ci_low": 0.723371,
+        "ci_high": 0.93023
+      },
+      "recall": {
+        "estimate": 0.75,
+        "mean": 0.751673,
+        "std": 0.057086,
+        "ci_low": 0.63462,
+        "ci_high": 0.86538
+      },
+      "f1": {
+        "estimate": 0.78788,
+        "mean": 0.788808,
+        "std": 0.043287,
+        "ci_low": 0.699976,
+        "ci_high": 0.868755
+      },
+      "cost": {
+        "estimate": 2607.4,
+        "mean": 2592.54175,
+        "std": 1316.975369,
+        "ci_low": 533.47175,
+        "ci_high": 5587.76775
+      },
+      "flagged_rate": {
+        "estimate": 0.0011,
+        "mean": 0.001101,
+        "std": 9.7e-05,
+        "ci_low": 0.000913,
+        "ci_high": 0.001287
+      }
+    }
+  },
+  "model_pr_auc_bootstrap": {
+    "reference": "random_forest_balanced",
+    "n_boot": 1000,
+    "seed": 2026,
+    "method": "paired stratified bootstrap over test set; shared resamples for all models",
+    "models": {
+      "logistic_balanced": {
+        "estimate": 0.714994,
+        "mean": 0.716673,
+        "std": 0.070054,
+        "ci_low": 0.582347,
+        "ci_high": 0.847813
+      },
+      "lightgbm_balanced": {
+        "estimate": 0.761403,
+        "mean": 0.760709,
+        "std": 0.056152,
+        "ci_low": 0.651439,
+        "ci_high": 0.87031
+      },
+      "xgboost_weighted": {
+        "estimate": 0.762659,
+        "mean": 0.76234,
+        "std": 0.056275,
+        "ci_low": 0.652395,
+        "ci_high": 0.870806
+      },
+      "hist_gradient_boosting": {
+        "estimate": 0.717991,
+        "mean": 0.717708,
+        "std": 0.061133,
+        "ci_low": 0.589809,
+        "ci_high": 0.832692
+      },
+      "random_forest_balanced": {
+        "estimate": 0.779378,
+        "mean": 0.778702,
+        "std": 0.053911,
+        "ci_low": 0.670559,
+        "ci_high": 0.885455
+      },
+      "catboost_balanced": {
+        "estimate": 0.757328,
+        "mean": 0.756854,
+        "std": 0.056821,
+        "ci_low": 0.643809,
+        "ci_high": 0.868306
+      },
+      "extra_trees_balanced": {
+        "estimate": 0.769553,
+        "mean": 0.768661,
+        "std": 0.056196,
+        "ci_low": 0.658343,
+        "ci_high": 0.877629
+      },
+      "decision_tree_balanced": {
+        "estimate": 0.430789,
+        "mean": 0.431897,
+        "std": 0.063239,
+        "ci_low": 0.311062,
+        "ci_high": 0.571814
+      },
+      "gaussian_nb": {
+        "estimate": 0.055751,
+        "mean": 0.056172,
+        "std": 0.008832,
+        "ci_low": 0.040204,
+        "ci_high": 0.074588
+      },
+      "sgd_logistic_balanced": {
+        "estimate": 0.646062,
+        "mean": 0.64718,
+        "std": 0.065706,
+        "ci_low": 0.517272,
+        "ci_high": 0.779994
+      },
+      "lda": {
+        "estimate": 0.750891,
+        "mean": 0.751144,
+        "std": 0.057438,
+        "ci_low": 0.639779,
+        "ci_high": 0.862262
+      }
+    },
+    "pairwise_vs_reference": {
+      "logistic_balanced": {
+        "reference_minus_model": 0.06203,
+        "ci_low": -0.002113,
+        "ci_high": 0.15976,
+        "probability_reference_higher": 0.963
+      },
+      "lightgbm_balanced": {
+        "reference_minus_model": 0.017994,
+        "ci_low": -0.005059,
+        "ci_high": 0.045573,
+        "probability_reference_higher": 0.92
+      },
+      "xgboost_weighted": {
+        "reference_minus_model": 0.016363,
+        "ci_low": -0.003677,
+        "ci_high": 0.039109,
+        "probability_reference_higher": 0.927
+      },
+      "hist_gradient_boosting": {
+        "reference_minus_model": 0.060994,
+        "ci_low": 0.018175,
+        "ci_high": 0.113818,
+        "probability_reference_higher": 1.0
+      },
+      "catboost_balanced": {
+        "reference_minus_model": 0.021848,
+        "ci_low": 0.001599,
+        "ci_high": 0.045653,
+        "probability_reference_higher": 0.989
+      },
+      "extra_trees_balanced": {
+        "reference_minus_model": 0.010041,
+        "ci_low": -0.008262,
+        "ci_high": 0.031167,
+        "probability_reference_higher": 0.849
+      },
+      "decision_tree_balanced": {
+        "reference_minus_model": 0.346805,
+        "ci_low": 0.256801,
+        "ci_high": 0.431207,
+        "probability_reference_higher": 1.0
+      },
+      "gaussian_nb": {
+        "reference_minus_model": 0.72253,
+        "ci_low": 0.626586,
+        "ci_high": 0.814106,
+        "probability_reference_higher": 1.0
+      },
+      "sgd_logistic_balanced": {
+        "reference_minus_model": 0.131523,
+        "ci_low": 0.060285,
+        "ci_high": 0.19949,
+        "probability_reference_higher": 1.0
+      },
+      "lda": {
+        "reference_minus_model": 0.027558,
+        "ci_low": 0.000276,
+        "ci_high": 0.062382,
+        "probability_reference_higher": 0.978
+      }
+    }
+  },
+  "threshold_bootstrap": {
+    "point_threshold": 0.171511,
+    "n_boot": 1000,
+    "seed": 77,
+    "method": "stratified bootstrap over validation set; threshold re-optimised per resample",
+    "mean": 0.226942,
+    "std": 0.102964,
+    "ci_low": 0.171511,
+    "ci_high": 0.566918,
+    "percentile_2_5": 0.171511,
+    "percentile_50": 0.171511,
+    "percentile_97_5": 0.566918
+  },
+  "notes": [
+    "Test bootstrap is stratified by class so all resamples contain 52 frauds and 42,670 legit transactions.",
+    "Threshold CI re-optimises the cost threshold on each validation bootstrap, not on test.",
+    "Paired comparison uses the same resampled test rows for every model."
+  ]
+}

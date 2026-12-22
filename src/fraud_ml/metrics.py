@@ -42,16 +42,23 @@ def cost_summary(y_true, amounts, scores, threshold: float, review_cost: float =
             "missed_fraud_amount": round(missed_amount, 2), "review_cost_total": round(review_total, 2), "total_cost": round(total, 2)}
 
 
-def best_cost_threshold(y_true, amounts, scores, review_cost: float = 5.0, n_grid: int = 1200) -> tuple[float, dict]:
+def best_cost_threshold(y_true, amounts, scores, review_cost: float = 5.0, n_grid: int | None = None) -> tuple[float, dict]:
+    """Exact O(n log n) cost-optimal threshold: sort by score, evaluate every prefix."""
+    _ = n_grid  # kept for backwards-compatible callers; grid search is no longer used
     y = np.asarray(y_true, dtype=int); a = np.asarray(amounts, dtype=float); s = np.asarray(scores, dtype=float)
-    thresholds = np.unique(np.concatenate([np.linspace(0.001, 0.999, n_grid), np.quantile(s, np.linspace(0, 1, 300))]))
-    best = None
-    for threshold in thresholds:
-        summary = cost_summary(y, a, s, float(threshold), review_cost)
-        if best is None or summary["total_cost"] < best[1]["total_cost"]:
-            best = (float(threshold), summary)
-    return best
-
+    order = np.argsort(-s, kind="mergesort"); ys = y[order]; aa = a[order]; ss = s[order]
+    total_fraud = float(aa[ys == 1].sum())
+    fraud_cum = np.cumsum(np.where(ys == 1, aa, 0.0))
+    flagged = np.arange(len(y) + 1)
+    costs = total_fraud - np.concatenate([[0.0], fraud_cum]) + review_cost * flagged
+    best_k = int(np.argmin(costs))
+    if best_k == 0:
+        threshold = float(ss[0] + 1e-12)
+    elif best_k == len(y):
+        threshold = 0.0
+    else:
+        threshold = float(ss[best_k - 1])
+    return threshold, cost_summary(y, a, s, threshold, review_cost)
 
 def threshold_for_max_fpr(y_true, scores, max_fpr: float = 0.01) -> float:
     y = np.asarray(y_true, dtype=int); s = np.asarray(scores, dtype=float)
