@@ -59,37 +59,67 @@
       "pr_auc": 0.84309,
       "roc_auc": 0.98202,
       "prevalence": 0.001311,
-      "fit_seconds": 0.64
+      "fit_seconds": 0.46
     },
     "lightgbm_balanced": {
       "pr_auc": 0.86782,
       "roc_auc": 0.98393,
       "prevalence": 0.001311,
-      "fit_seconds": 3.13
+      "fit_seconds": 4.85
     },
     "xgboost_weighted": {
       "pr_auc": 0.84605,
       "roc_auc": 0.99314,
       "prevalence": 0.001311,
-      "fit_seconds": 3.44
+      "fit_seconds": 3.76
     },
     "hist_gradient_boosting": {
       "pr_auc": 0.83743,
       "roc_auc": 0.96996,
       "prevalence": 0.001311,
-      "fit_seconds": 17.03
+      "fit_seconds": 19.44
     },
     "random_forest_balanced": {
       "pr_auc": 0.87444,
       "roc_auc": 0.96866,
       "prevalence": 0.001311,
-      "fit_seconds": 18.12
+      "fit_seconds": 20.21
     },
     "catboost_balanced": {
       "pr_auc": 0.86788,
       "roc_auc": 0.98033,
       "prevalence": 0.001311,
-      "fit_seconds": 8.43
+      "fit_seconds": 7.85
+    },
+    "extra_trees_balanced": {
+      "pr_auc": 0.85823,
+      "roc_auc": 0.98226,
+      "prevalence": 0.001311,
+      "fit_seconds": 4.2
+    },
+    "decision_tree_balanced": {
+      "pr_auc": 0.50675,
+      "roc_auc": 0.86533,
+      "prevalence": 0.001311,
+      "fit_seconds": 7.16
+    },
+    "gaussian_nb": {
+      "pr_auc": 0.05002,
+      "roc_auc": 0.96238,
+      "prevalence": 0.001311,
+      "fit_seconds": 0.1
+    },
+    "sgd_logistic_balanced": {
+      "pr_auc": 0.63401,
+      "roc_auc": 0.98323,
+      "prevalence": 0.001311,
+      "fit_seconds": 1.85
+    },
+    "lda": {
+      "pr_auc": 0.85615,
+      "roc_auc": 0.98638,
+      "prevalence": 0.001311,
+      "fit_seconds": 0.23
     }
   },
   "test_models": {
@@ -121,6 +151,31 @@
     "catboost_balanced": {
       "pr_auc": 0.75733,
       "roc_auc": 0.97454,
+      "prevalence": 0.001217
+    },
+    "extra_trees_balanced": {
+      "pr_auc": 0.76955,
+      "roc_auc": 0.96795,
+      "prevalence": 0.001217
+    },
+    "decision_tree_balanced": {
+      "pr_auc": 0.43079,
+      "roc_auc": 0.85499,
+      "prevalence": 0.001217
+    },
+    "gaussian_nb": {
+      "pr_auc": 0.05575,
+      "roc_auc": 0.9576,
+      "prevalence": 0.001217
+    },
+    "sgd_logistic_balanced": {
+      "pr_auc": 0.64606,
+      "roc_auc": 0.97467,
+      "prevalence": 0.001217
+    },
+    "lda": {
+      "pr_auc": 0.75089,
+      "roc_auc": 0.96877,
       "prevalence": 0.001217
     }
   },
@@ -500,5 +555,5 @@
     "all_approve_cost": 6168.88,
     "flag_all_cost": 213610.0
   },
-  "training_seconds": 53.6
+  "training_seconds": 72.7
 }

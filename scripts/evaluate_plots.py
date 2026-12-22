@@ -47,10 +47,12 @@ def main() -> int:
     bundle = joblib.load(MODELS / f"{MODEL_VERSION}.joblib")
     model = bundle["model"]
 
-    fig, ax = plt.subplots(figsize=(9.4, 5.2)); fig.patch.set_facecolor("#fffdf8"); style(ax)
+    fig, ax = plt.subplots(figsize=(13.5, 5.6)); fig.patch.set_facecolor("#fffdf8"); style(ax)
     names = list(report["validation_models"])
     label_map = {"logistic_balanced": "Logistic", "lightgbm_balanced": "LightGBM", "xgboost_weighted": "XGBoost",
-                 "hist_gradient_boosting": "HistGB", "random_forest_balanced": "RandomForest", "catboost_balanced": "CatBoost"}
+                 "hist_gradient_boosting": "HistGB", "random_forest_balanced": "RandomForest", "catboost_balanced": "CatBoost",
+                 "extra_trees_balanced": "ExtraTrees", "decision_tree_balanced": "DecisionTree", "gaussian_nb": "GaussianNB",
+                 "sgd_logistic_balanced": "SGD Logistic", "lda": "LDA"}
     labels = [label_map.get(n, n) for n in names]
     v = [report["validation_models"][n]["pr_auc"] for n in names]; t = [report["test_models"][n]["pr_auc"] for n in names]
     x = np.arange(len(names)); w = 0.36

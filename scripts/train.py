@@ -14,10 +14,13 @@ import joblib
 import numpy as np
 from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
-from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.linear_model import LogisticRegression, SGDClassifier
+from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from fraud_ml.calibrate import fit_calibrators
@@ -57,9 +60,17 @@ def main() -> int:
                                                           n_jobs=-1, random_state=42),
         "catboost_balanced": CatBoostClassifier(iterations=500, depth=6, learning_rate=0.05, auto_class_weights="Balanced",
                                                  verbose=False, random_seed=42, thread_count=-1),
+        "extra_trees_balanced": ExtraTreesClassifier(n_estimators=200, max_depth=16, min_samples_leaf=2, class_weight="balanced_subsample",
+                                                     n_jobs=-1, random_state=42),
+        "decision_tree_balanced": DecisionTreeClassifier(max_depth=12, min_samples_leaf=2, class_weight="balanced", random_state=42),
+        "gaussian_nb": GaussianNB(),
+        "sgd_logistic_balanced": make_pipeline(StandardScaler(), SGDClassifier(loss="log_loss", alpha=1e-4, max_iter=2000, tol=1e-4,
+                                                                               class_weight="balanced", random_state=42)),
+        "lda": LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto"),
     }
     val_metrics = {}
     fitted = {}
+    fitted_test = {}
     for name, model in models.items():
         t = time.perf_counter()
         model.fit(X_train, y_train)
@@ -89,6 +100,8 @@ def main() -> int:
 
     # Single test-set evaluation after all decisions are frozen.
     raw_test = best_model.predict_proba(X_test)[:, 1]
+    for name, model in models.items():
+        fitted_test[name] = model.predict_proba(X_test)[:, 1]
     calibrated_test = calibrator.predict(raw_test)
     test_ranking = ranking_metrics(y_test, calibrated_test)
     test_at_threshold = binary_metrics(y_test, calibrated_test, threshold)
@@ -98,7 +111,7 @@ def main() -> int:
     fpr_metrics = binary_metrics(y_test, calibrated_test, fpr_threshold)
     all_approve_cost = float(test.loc[test["Class"] == 1, "Amount"].sum())
     flag_all_cost = float(len(test) * REVIEW_COST)
-    model_comparison_test = {name: ranking_metrics(y_test, m.predict_proba(X_test)[:, 1]) for name, m in models.items()}
+    model_comparison_test = {name: ranking_metrics(y_test, fitted_test[name]) for name in models}
     report = {
         "dataset": {"name": "ULB Credit Card Fraud Detection (creditcard.csv)", "rows": len(df), "frauds": int(df.Class.sum()),
                     "features": FEATURES, "split": "chronological 70/15/15, no shuffle"},
@@ -119,6 +132,8 @@ def main() -> int:
                  "features": FEATURES, "model_version": MODEL_VERSION, "review_cost": REVIEW_COST,
                  "training_summary": {"model": best_name, "threshold": threshold, "review_cost": REVIEW_COST}}, artifact_path)
     (REPORTS / "training_metrics.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    np.savez_compressed(ARTIFACTS / "model_predictions.npz", **{f"val__{name}": prob for name, prob in fitted.items()},
+                        **{f"test__{name}": prob for name, prob in fitted_test.items()}, y_val=y_val, y_test=y_test)
     np.savez_compressed(ARTIFACTS / "predictions.npz", y_test=y_test, raw_test=raw_test, calibrated_test=calibrated_test,
                         amounts_test=test["Amount"].to_numpy(), raw_val=raw_val, y_val=y_val, amounts_val=val["Amount"].to_numpy(),
                         calibrated_val=calibrated_val)

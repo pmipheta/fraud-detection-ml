@@ -55,14 +55,19 @@ No target-derived features. All feature transforms are deterministic and shared 
 
 ## Model selection
 
-| Model | Validation PR-AUC | Validation ROC-AUC | Fit seconds |
-| --- | ---: | ---: | ---: |
-| Logistic Regression balanced | 0.8431 | 0.9820 | 0.64 |
-| HistGradientBoosting balanced | 0.8374 | 0.9700 | 17.03 |
-| LightGBM balanced | 0.8678 | 0.9839 | 3.13 |
-| CatBoost balanced | 0.8679 | 0.9803 | 8.43 |
-| XGBoost weighted | 0.8461 | 0.9931 | 3.44 |
-| **RandomForest balanced** | **0.8744** | **0.9687** | 18.12 |
+| Model | Validation PR-AUC | Test PR-AUC | Test ROC-AUC | Fit seconds |
+| --- | ---: | ---: | ---: | ---: |
+| **RandomForest balanced** | **0.8744** | **0.7794** | 0.9523 | 20.21 |
+| CatBoost balanced | 0.8679 | 0.7573 | 0.9745 | 7.85 |
+| LightGBM balanced | 0.8678 | 0.7614 | 0.9776 | 4.85 |
+| ExtraTrees balanced | 0.8582 | 0.7695 | 0.9679 | 4.20 |
+| LDA | 0.8561 | 0.7509 | 0.9688 | 0.23 |
+| XGBoost weighted | 0.8460 | 0.7627 | 0.9773 | 3.76 |
+| Logistic Regression balanced | 0.8431 | 0.7150 | 0.9768 | 0.46 |
+| HistGradientBoosting balanced | 0.8374 | 0.7180 | 0.9733 | 19.44 |
+| SGD Logistic balanced | 0.6340 | 0.6461 | 0.9747 | 1.85 |
+| DecisionTree balanced | 0.5068 | 0.4308 | 0.8550 | 7.16 |
+| GaussianNB | 0.0500 | 0.0558 | 0.9576 | 0.10 |
 
 Selection was based only on validation PR-AUC. Test metrics were evaluated once after selection, calibration and threshold choice were frozen.
 

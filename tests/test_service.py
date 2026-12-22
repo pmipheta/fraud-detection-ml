@@ -125,3 +125,15 @@ def test_demo_page_and_static_assets_are_served():
         assert example.status_code == 200 and "V1" in example.text
         root = client.get("/").json()
         assert root["demo"] == "/demo"
+
+
+def test_report_includes_eleven_model_families():
+    import json
+
+    from fraud_ml.config import REPORTS
+    report = json.loads((REPORTS / "training_metrics.json").read_text())
+    assert len(report["validation_models"]) == 11
+    assert len(report["test_models"]) == 11
+    assert set(report["validation_models"]) == set(report["test_models"])
+    assert "extra_trees_balanced" in report["validation_models"]
+    assert "lda" in report["validation_models"]

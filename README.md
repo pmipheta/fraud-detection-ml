@@ -35,18 +35,39 @@ All scaling, calibration and threshold decisions use train/validation only. The 
 
 ## Results
 
-### Model selection (validation, six-model bake-off)
+### Model selection · 11-model bake-off
 
-| Model | Validation PR-AUC | Validation ROC-AUC |
-| --- | ---: | ---: |
-| Logistic Regression · balanced | 0.8431 | 0.9820 |
-| HistGradientBoosting · balanced | 0.8374 | 0.9700 |
-| LightGBM · balanced | 0.8678 | 0.9839 |
-| CatBoost · balanced | 0.8679 | 0.9803 |
-| XGBoost · weighted | 0.8461 | 0.9931 |
-| **RandomForest · balanced** | **0.8744** | **0.9687** |
+All models use the same chronological split and the same 33 engineered features.
 
-RandomForest is selected strictly by validation PR-AUC. On test it also has the highest PR-AUC of the six (0.7794). XGBoost has the highest test ROC-AUC (0.9776), but ROC-AUC is misleading under extreme imbalance and it was not selected using test data.
+| Rank | Model | Val PR-AUC | Test PR-AUC | Test ROC-AUC | Fit sec | Recall @1% FPR |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | **RandomForest balanced** | **0.8744** | **0.7794** | 0.9523 | 20.21 | 0.846 |
+| 2 | CatBoost balanced | 0.8679 | 0.7573 | 0.9745 | 7.85 | 0.808 |
+| 3 | LightGBM balanced | 0.8678 | 0.7614 | 0.9776 | 4.85 | 0.788 |
+| 4 | ExtraTrees balanced | 0.8582 | 0.7695 | 0.9679 | 4.20 | 0.808 |
+| 5 | LDA | 0.8561 | 0.7509 | 0.9688 | 0.23 | 0.808 |
+| 6 | XGBoost weighted | 0.8460 | 0.7627 | 0.9773 | 3.76 | 0.827 |
+| 7 | Logistic Regression balanced | 0.8431 | 0.7150 | 0.9768 | 0.46 | 0.808 |
+| 8 | HistGradientBoosting balanced | 0.8374 | 0.7180 | 0.9733 | 19.44 | 0.827 |
+| 9 | SGD Logistic balanced | 0.6340 | 0.6461 | 0.9747 | 1.85 | 0.808 |
+| 10 | DecisionTree balanced | 0.5068 | 0.4308 | 0.8550 | 7.16 | 1.000 |
+| 11 | GaussianNB | 0.0500 | 0.0558 | 0.9576 | 0.10 | 0.615 |
+
+RandomForest is selected strictly by validation PR-AUC. On test it also has the highest PR-AUC (0.7794). XGBoost has the highest test ROC-AUC (0.9776), but ROC-AUC is misleading under extreme imbalance and it was not selected using test data. GaussianNB is a warning: ROC-AUC 0.958 looks decent while PR-AUC is 0.050 — use precision-recall metrics for rare events.
+
+Full leaderboard: [reports/MODEL_COMPARISON.md](reports/MODEL_COMPARISON.md) · [reports/model_comparison.csv](reports/model_comparison.csv)
+
+#### Model comparison graphs
+
+![All 11 models PR-AUC comparison](reports/charts/model_comparison.png)
+
+![ROC curves all 11 models](reports/charts/roc_curves_all_models.png)
+
+![Precision recall curves all 11 models](reports/charts/pr_curves_all_models.png)
+
+![Recall at 1% FPR budget for all models](reports/charts/model_recall_at_1pct_fpr.png)
+
+![Training time by model](reports/charts/model_training_time.png)
 
 ### Final test performance at the cost threshold
 
@@ -214,9 +235,9 @@ Open http://127.0.0.1:8020/demo for the Fraud Lens playground: edit a transactio
 
 ## Tests
 
-- **1,208 pytest test cases passing**
+- **1,209 pytest test cases passing**
 - **96% line coverage** of src/fraud_ml
-- 23 scenario / integration tests plus 1,185 parameterized property cases
+- 24 scenario / integration tests plus 1,185 parameterized property cases
 - property cases cover every raw feature across numeric perturbations, all schema feature boundaries, 450 randomized cost-threshold / FPR-budget / calibration invariants
 - scenario tests cover chronological split leakage, feature engineering, metrics, cost threshold, calibration, PSI drift, schema validation, batch limits, demo assets and live API behavior
 
