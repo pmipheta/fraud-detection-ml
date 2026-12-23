@@ -1,6 +1,11 @@
 # Branch and PR workflow
 
-This repository protects main with a pull-request gate. Do not push feature/fix commits directly to main.
+This repository has two long-lived branches:
+
+- **develop** — everyday integration branch; work here or on short feature branches from it
+- **main** — protected production branch; Render deploys main, not develop
+
+Do not push directly to main. Use main only through a pull request.
 
 ## Workflow
 
